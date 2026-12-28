@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/go-playground/validator/v10"
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // Router is the subset of chi.Router used by Mount (method + pattern

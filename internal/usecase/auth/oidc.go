@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // oidc.go: OIDC login orchestration (PRD §7.1.1) — start/callback, JIT

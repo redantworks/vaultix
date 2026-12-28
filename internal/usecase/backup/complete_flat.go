@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // CompletionError reports a completion that failed the job: the manifest was

@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // Sentinel errors. Messages are generic on purpose (no user enumeration,

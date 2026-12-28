@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	agentuc "github.com/vaultix/vaultix/internal/usecase/agent"
-	updateuc "github.com/vaultix/vaultix/internal/usecase/agentupdate"
-	discoveryuc "github.com/vaultix/vaultix/internal/usecase/discovery"
+	"github.com/redantworks/vaultix/internal/domain"
+	agentuc "github.com/redantworks/vaultix/internal/usecase/agent"
+	updateuc "github.com/redantworks/vaultix/internal/usecase/agentupdate"
+	discoveryuc "github.com/redantworks/vaultix/internal/usecase/discovery"
 )
 
 // JobEncryption is the per-job data-key envelope. It is always present on a

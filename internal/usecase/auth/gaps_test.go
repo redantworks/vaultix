@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 var errBoom = errors.New("boom")

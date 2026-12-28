@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	notificationuc "github.com/vaultix/vaultix/internal/usecase/notification"
+	"github.com/redantworks/vaultix/internal/domain"
+	notificationuc "github.com/redantworks/vaultix/internal/usecase/notification"
 )
 
 func toRule(r RuleDTO) notificationuc.Rule {

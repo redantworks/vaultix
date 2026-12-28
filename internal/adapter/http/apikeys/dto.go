@@ -3,7 +3,7 @@ package apikeys
 import (
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // DTOs: requests are validated with validator/v10; responses never carry

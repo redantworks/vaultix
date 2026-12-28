@@ -33,7 +33,7 @@ $ErrorActionPreference = "Stop"
 # Older Windows defaults to TLS < 1.2, which GitHub rejects.
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Repo = "doko89/vaultix"
+$Repo = "redantworks/vaultix"
 $InstallDir = "C:\Program Files\Vaultix"
 $DataDir = "C:\ProgramData\Vaultix"
 $ServiceName = "vaultix-agent"

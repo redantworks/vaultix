@@ -10,10 +10,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
-	"github.com/vaultix/vaultix/internal/adapter/repo"
-	"github.com/vaultix/vaultix/internal/domain"
-	authuc "github.com/vaultix/vaultix/internal/usecase/auth"
-	useruc "github.com/vaultix/vaultix/internal/usecase/user"
+	"github.com/redantworks/vaultix/internal/adapter/repo"
+	"github.com/redantworks/vaultix/internal/domain"
+	authuc "github.com/redantworks/vaultix/internal/usecase/auth"
+	useruc "github.com/redantworks/vaultix/internal/usecase/user"
 )
 
 // seed-admin bootstraps the first Manager administrator for E2E setups:

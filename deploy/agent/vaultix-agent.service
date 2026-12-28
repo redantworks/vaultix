@@ -1,6 +1,6 @@
 [Unit]
 Description=Vaultix Agent - per-VM backup executor
-Documentation=https://github.com/doko89/vaultix
+Documentation=https://github.com/redantworks/vaultix
 After=network-online.target docker.service
 Wants=network-online.target
 StartLimitIntervalSec=300

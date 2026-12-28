@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-playground/validator/v10"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	apikeysvc "github.com/vaultix/vaultix/internal/usecase/apikey"
+	"github.com/redantworks/vaultix/internal/domain"
+	apikeysvc "github.com/redantworks/vaultix/internal/usecase/apikey"
 )
 
 // respond.go: JSON envelopes and error mapping.

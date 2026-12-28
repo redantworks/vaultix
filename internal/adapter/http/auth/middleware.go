@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	apikeysvc "github.com/vaultix/vaultix/internal/usecase/apikey"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
+	"github.com/redantworks/vaultix/internal/domain"
+	apikeysvc "github.com/redantworks/vaultix/internal/usecase/apikey"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
 )
 
 // middleware.go: session-cookie authentication, API-key bearer

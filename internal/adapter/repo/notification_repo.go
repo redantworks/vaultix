@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/vaultix/vaultix/db/gen"
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/db/gen"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // NotificationRepo implements domain.NotificationRepository on the

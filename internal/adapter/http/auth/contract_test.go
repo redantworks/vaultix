@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
-	usersvc "github.com/vaultix/vaultix/internal/usecase/user"
+	"github.com/redantworks/vaultix/internal/domain"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
+	usersvc "github.com/redantworks/vaultix/internal/usecase/user"
 )
 
 // TestErrorCodeContract pins every service error to its HTTP status/code.

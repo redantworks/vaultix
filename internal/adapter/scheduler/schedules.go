@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // ScheduleSource lists due schedules for dispatch.

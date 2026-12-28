@@ -27,8 +27,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	notifuc "github.com/vaultix/vaultix/internal/usecase/notification"
+	"github.com/redantworks/vaultix/internal/domain"
+	notifuc "github.com/redantworks/vaultix/internal/usecase/notification"
 )
 
 var (

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // TestValidateTargetMatrix covers all 8 target types: one valid case plus

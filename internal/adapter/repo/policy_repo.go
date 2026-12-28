@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/vaultix/vaultix/db/gen"
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/db/gen"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // PolicyRepo implements domain.PolicyRepository on

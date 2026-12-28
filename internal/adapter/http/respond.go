@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	nethttp "net/http"
 
-	"github.com/vaultix/vaultix/internal/adapter/http/middleware"
+	"github.com/redantworks/vaultix/internal/adapter/http/middleware"
 )
 
 // ErrorEnvelope is the JSON error shape for all API failures.

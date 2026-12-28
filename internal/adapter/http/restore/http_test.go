@@ -12,8 +12,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	restoreuc "github.com/vaultix/vaultix/internal/usecase/restore"
+	"github.com/redantworks/vaultix/internal/domain"
+	restoreuc "github.com/redantworks/vaultix/internal/usecase/restore"
 )
 
 // ---------- fakes ----------

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	scheduleuc "github.com/vaultix/vaultix/internal/usecase/schedule"
+	"github.com/redantworks/vaultix/internal/domain"
+	scheduleuc "github.com/redantworks/vaultix/internal/usecase/schedule"
 )
 
 func sampleSchedule() *domain.Schedule {

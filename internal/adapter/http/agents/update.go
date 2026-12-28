@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	agentuc "github.com/vaultix/vaultix/internal/usecase/agent"
+	"github.com/redantworks/vaultix/internal/domain"
+	agentuc "github.com/redantworks/vaultix/internal/usecase/agent"
 )
 
 // artifactIOTimeout bounds artifact byte transfers (DB bytea reads/writes

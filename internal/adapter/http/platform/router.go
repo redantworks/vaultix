@@ -8,9 +8,9 @@ import (
 
 	"github.com/go-playground/validator/v10"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	audituc "github.com/vaultix/vaultix/internal/usecase/audit"
-	notificationuc "github.com/vaultix/vaultix/internal/usecase/notification"
+	"github.com/redantworks/vaultix/internal/domain"
+	audituc "github.com/redantworks/vaultix/internal/usecase/audit"
+	notificationuc "github.com/redantworks/vaultix/internal/usecase/notification"
 )
 
 // Router is the chi-compatible subset this package needs. *chi.Mux satisfies

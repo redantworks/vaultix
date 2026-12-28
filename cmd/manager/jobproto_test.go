@@ -11,12 +11,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
-	"github.com/vaultix/vaultix/internal/domain"
-	audituc "github.com/vaultix/vaultix/internal/usecase/audit"
-	backupuc "github.com/vaultix/vaultix/internal/usecase/backup"
-	jobuc "github.com/vaultix/vaultix/internal/usecase/job"
-	ustorage "github.com/vaultix/vaultix/internal/usecase/storage"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
+	"github.com/redantworks/vaultix/internal/domain"
+	audituc "github.com/redantworks/vaultix/internal/usecase/audit"
+	backupuc "github.com/redantworks/vaultix/internal/usecase/backup"
+	jobuc "github.com/redantworks/vaultix/internal/usecase/job"
+	ustorage "github.com/redantworks/vaultix/internal/usecase/storage"
 )
 
 // ---------- fakes ----------

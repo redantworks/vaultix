@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
 )
 
 // secureRequest builds a request with the given transport signals.

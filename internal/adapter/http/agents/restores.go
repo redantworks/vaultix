@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	agentuc "github.com/vaultix/vaultix/internal/usecase/agent"
+	"github.com/redantworks/vaultix/internal/domain"
+	agentuc "github.com/redantworks/vaultix/internal/usecase/agent"
 )
 
 // Restore polling, download grants, and execution reports ride the same

@@ -3,8 +3,8 @@ package restore
 import (
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	restoreuc "github.com/vaultix/vaultix/internal/usecase/restore"
+	"github.com/redantworks/vaultix/internal/domain"
+	restoreuc "github.com/redantworks/vaultix/internal/usecase/restore"
 )
 
 // Encryption labels for the catalog (PRD §7.11: unencrypted snapshots must

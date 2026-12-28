@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	useruc "github.com/vaultix/vaultix/internal/usecase/user"
+	"github.com/redantworks/vaultix/internal/domain"
+	useruc "github.com/redantworks/vaultix/internal/usecase/user"
 )
 
 type seedUsers struct {

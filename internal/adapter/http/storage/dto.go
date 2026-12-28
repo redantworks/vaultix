@@ -3,8 +3,8 @@ package storage
 import (
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	ustorage "github.com/vaultix/vaultix/internal/usecase/storage"
+	"github.com/redantworks/vaultix/internal/domain"
+	ustorage "github.com/redantworks/vaultix/internal/usecase/storage"
 )
 
 // DTOs. Every request is validated at the boundary; every secret response

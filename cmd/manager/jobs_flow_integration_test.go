@@ -18,13 +18,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
-	"github.com/vaultix/vaultix/internal/adapter/repo"
-	"github.com/vaultix/vaultix/internal/domain"
-	agentuc "github.com/vaultix/vaultix/internal/usecase/agent"
-	jobuc "github.com/vaultix/vaultix/internal/usecase/job"
-	policyuc "github.com/vaultix/vaultix/internal/usecase/policy"
-	scheduleuc "github.com/vaultix/vaultix/internal/usecase/schedule"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
+	"github.com/redantworks/vaultix/internal/adapter/repo"
+	"github.com/redantworks/vaultix/internal/domain"
+	agentuc "github.com/redantworks/vaultix/internal/usecase/agent"
+	jobuc "github.com/redantworks/vaultix/internal/usecase/job"
+	policyuc "github.com/redantworks/vaultix/internal/usecase/policy"
+	scheduleuc "github.com/redantworks/vaultix/internal/usecase/schedule"
 )
 
 func testLogger() *slog.Logger {

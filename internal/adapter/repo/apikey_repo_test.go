@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/db/gen"
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/db/gen"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 func TestApiKeyRepoValidation(t *testing.T) {

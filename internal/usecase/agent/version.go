@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // IsOutdated reports whether version is older than the service minimum. An

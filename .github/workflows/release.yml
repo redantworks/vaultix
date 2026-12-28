@@ -1,7 +1,7 @@
 name: Release
 
 # Tag-driven release: push `v*` -> binaries + checksums + GitHub Release +
-# manager image. Public home: github.com/doko89/vaultix.
+# manager image. Public home: github.com/redantworks/vaultix.
 on:
   push:
     tags: ['v*']
@@ -160,7 +160,7 @@ jobs:
     needs: [release]
     permissions:
       contents: read
-      # First push to ghcr.io/doko89/vaultix-manager CREATES the package
+      # First push to ghcr.io/redantworks/vaultix-manager CREATES the package
       # (inherited visibility; flip to public under Package settings after).
       packages: write
     steps:
@@ -170,7 +170,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          IMAGE="ghcr.io/doko89/vaultix-manager"
+          IMAGE="ghcr.io/redantworks/vaultix-manager"
           echo "${GH_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           docker build -f deploy/manager.Dockerfile \
             -t "${IMAGE}:${TAG}" -t "${IMAGE}:latest" .

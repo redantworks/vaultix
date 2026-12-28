@@ -3,7 +3,7 @@ package backup
 import (
 	"context"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // ObjectAccess is the narrow storage seam backup needs: integrity metadata

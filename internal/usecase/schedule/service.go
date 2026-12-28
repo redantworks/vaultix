@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // Service owns schedule rules. It programs against domain ports only.

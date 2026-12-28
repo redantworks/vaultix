@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
-	"github.com/vaultix/vaultix/internal/domain"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // ---------- Direct-upload issuance (poll enrichment) ----------

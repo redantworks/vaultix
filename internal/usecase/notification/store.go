@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // StaticRuleStore is a concurrency-safe in-memory RuleStore. Production

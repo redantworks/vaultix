@@ -13,8 +13,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	"github.com/vaultix/vaultix/internal/usecase/job"
+	"github.com/redantworks/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/usecase/job"
 )
 
 type fakeService struct {

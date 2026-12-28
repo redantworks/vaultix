@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/vaultix/vaultix/internal/adapter/http/middleware"
+	"github.com/redantworks/vaultix/internal/adapter/http/middleware"
 )
 
 // Router is the chi-compatible routing subset slices Mount onto. *Mux

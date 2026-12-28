@@ -11,8 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/vaultix/vaultix/internal/domain"
-	ustorage "github.com/vaultix/vaultix/internal/usecase/storage"
+	"github.com/redantworks/vaultix/internal/domain"
+	ustorage "github.com/redantworks/vaultix/internal/usecase/storage"
 )
 
 // contractStub is a Service stub for failure-path tests; happy paths run

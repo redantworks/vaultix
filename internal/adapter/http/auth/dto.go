@@ -3,7 +3,7 @@ package auth
 import (
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // DTOs: every request body is validated with validator/v10; responses never

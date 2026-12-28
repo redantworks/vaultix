@@ -15,8 +15,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	agentuc "github.com/vaultix/vaultix/internal/usecase/agent"
+	"github.com/redantworks/vaultix/internal/domain"
+	agentuc "github.com/redantworks/vaultix/internal/usecase/agent"
 )
 
 const (

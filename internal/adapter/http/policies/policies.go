@@ -3,7 +3,7 @@ package policies
 import (
 	"net/http"
 
-	policyuc "github.com/vaultix/vaultix/internal/usecase/policy"
+	policyuc "github.com/redantworks/vaultix/internal/usecase/policy"
 )
 
 // handler holds deps for method-style handlers.

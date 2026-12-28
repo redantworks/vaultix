@@ -4,7 +4,7 @@
 #
 # Installs the agent binary, enrolls this Mac with the manager, and starts
 # the launchd daemon:
-#   curl -fsSL https://github.com/doko89/vaultix/releases/latest/download/worker-macos.sh \
+#   curl -fsSL https://github.com/redantworks/vaultix/releases/latest/download/worker-macos.sh \
 #     | sudo MANAGER_URL=https://manager:8443 VAULTIX_ENROLL_TOKEN=<token> bash -s --
 #
 # The --token / VAULTIX_ENROLL_TOKEN value is the SINGLE-USE enroll token
@@ -19,7 +19,7 @@
 #
 set -euo pipefail
 
-REPO="doko89/vaultix"
+REPO="redantworks/vaultix"
 VERSION="latest"
 MANAGER="${MANAGER_URL:-}"
 TOKEN="${VAULTIX_ENROLL_TOKEN:-}"

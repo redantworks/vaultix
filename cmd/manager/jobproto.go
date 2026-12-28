@@ -10,14 +10,14 @@ import (
 	"strings"
 	"time"
 
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
-	"github.com/vaultix/vaultix/internal/adapter/scheduler"
-	"github.com/vaultix/vaultix/internal/domain"
-	audituc "github.com/vaultix/vaultix/internal/usecase/audit"
-	backupuc "github.com/vaultix/vaultix/internal/usecase/backup"
-	jobuc "github.com/vaultix/vaultix/internal/usecase/job"
-	restoreuc "github.com/vaultix/vaultix/internal/usecase/restore"
-	ustorage "github.com/vaultix/vaultix/internal/usecase/storage"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
+	"github.com/redantworks/vaultix/internal/adapter/scheduler"
+	"github.com/redantworks/vaultix/internal/domain"
+	audituc "github.com/redantworks/vaultix/internal/usecase/audit"
+	backupuc "github.com/redantworks/vaultix/internal/usecase/backup"
+	jobuc "github.com/redantworks/vaultix/internal/usecase/job"
+	restoreuc "github.com/redantworks/vaultix/internal/usecase/restore"
+	ustorage "github.com/redantworks/vaultix/internal/usecase/storage"
 )
 
 // This file implements the manager side of agent protocol v1: manifest

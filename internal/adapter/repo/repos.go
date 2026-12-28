@@ -6,9 +6,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/vaultix/vaultix/db/gen"
-	"github.com/vaultix/vaultix/internal/domain"
-	notifuc "github.com/vaultix/vaultix/internal/usecase/notification"
+	"github.com/redantworks/vaultix/db/gen"
+	"github.com/redantworks/vaultix/internal/domain"
+	notifuc "github.com/redantworks/vaultix/internal/usecase/notification"
 )
 
 // DefaultQueryTimeout bounds every repository DB call that arrives without

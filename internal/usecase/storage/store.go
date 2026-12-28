@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // ObjectStore is the storage I/O seam: domain.ObjectStorage plus the

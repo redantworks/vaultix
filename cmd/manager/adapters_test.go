@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/internal/adapter/crypto"
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
-	platformhttp "github.com/vaultix/vaultix/internal/adapter/http/platform"
-	"github.com/vaultix/vaultix/internal/domain"
-	audituc "github.com/vaultix/vaultix/internal/usecase/audit"
+	"github.com/redantworks/vaultix/internal/adapter/crypto"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
+	platformhttp "github.com/redantworks/vaultix/internal/adapter/http/platform"
+	"github.com/redantworks/vaultix/internal/domain"
+	audituc "github.com/redantworks/vaultix/internal/usecase/audit"
 )
 
 func TestStorageSecretBoxRoundTrip(t *testing.T) {

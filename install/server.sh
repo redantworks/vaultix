@@ -3,7 +3,7 @@
 # Vaultix manager one-shot setup.
 #
 # Installs the manager + postgres stack with Docker Compose:
-#   curl -fsSL https://github.com/doko89/vaultix/releases/latest/download/server.sh \
+#   curl -fsSL https://github.com/redantworks/vaultix/releases/latest/download/server.sh \
 #     | sudo bash -s -- --port 8080
 #
 # Compose-file mechanism (documented choice): this script downloads
@@ -20,8 +20,8 @@
 #
 set -euo pipefail
 
-REPO="doko89/vaultix"
-IMAGE="ghcr.io/doko89/vaultix-manager"
+REPO="redantworks/vaultix"
+IMAGE="ghcr.io/redantworks/vaultix-manager"
 VERSION="latest"
 DIR="/opt/vaultix"
 PORT=""

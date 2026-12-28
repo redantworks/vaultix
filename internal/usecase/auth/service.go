@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // Service implements local + OIDC authentication, session issuance, and

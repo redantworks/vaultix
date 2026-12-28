@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // fakes for auth service tests. They implement the domain ports in memory.

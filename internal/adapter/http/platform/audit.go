@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	audituc "github.com/vaultix/vaultix/internal/usecase/audit"
+	"github.com/redantworks/vaultix/internal/domain"
+	audituc "github.com/redantworks/vaultix/internal/usecase/audit"
 )
 
 // listAuditLogs serves GET /api/audit-logs with filters: actor, action,

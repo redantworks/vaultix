@@ -3,7 +3,7 @@ package retention
 import (
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // DeleteEntry condemns one snapshot: its metadata plus every stored object

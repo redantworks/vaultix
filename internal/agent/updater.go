@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // Update outcome statuses (mirror domain.AgentUpdateApplied/Failed).

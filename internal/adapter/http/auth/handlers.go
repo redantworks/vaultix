@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
-	usersvc "github.com/vaultix/vaultix/internal/usecase/user"
+	"github.com/redantworks/vaultix/internal/domain"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
+	usersvc "github.com/redantworks/vaultix/internal/usecase/user"
 )
 
 // handlers.go: login/logout, OIDC, self, users/roles, identities, providers.

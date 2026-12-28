@@ -1,6 +1,6 @@
 # RustFS presigned-URL incompatibility (SigV4 query auth)
 
-Upstream: [Vaultix issue #1](https://github.com/doko89/vaultix/issues/1) —
+Upstream: [Vaultix issue #1](https://github.com/redantworks/vaultix/issues/1) —
 RustFS 1.0.0 rejects ALL SigV4 query-auth presigned PUTs with
 `403 SignatureDoesNotMatch`, even AWS-CLI-generated ones, while header
 auth succeeds. This is a **server-side defect**, not a Vaultix bug.

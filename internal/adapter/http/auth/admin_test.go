@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
+	"github.com/redantworks/vaultix/internal/domain"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
 )
 
 // admin_test.go: round-trips for the admin user/identity/provider handlers.

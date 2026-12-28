@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	restoreuc "github.com/vaultix/vaultix/internal/usecase/restore"
+	restoreuc "github.com/redantworks/vaultix/internal/usecase/restore"
 )
 
 // planRestore handles POST /api/restore/plan.

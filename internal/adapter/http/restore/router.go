@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	restoreuc "github.com/vaultix/vaultix/internal/usecase/restore"
+	"github.com/redantworks/vaultix/internal/domain"
+	restoreuc "github.com/redantworks/vaultix/internal/usecase/restore"
 )
 
 // Router is the minimal routing surface Mount needs. chi.Router satisfies

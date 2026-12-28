@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	scheduleuc "github.com/vaultix/vaultix/internal/usecase/schedule"
+	scheduleuc "github.com/redantworks/vaultix/internal/usecase/schedule"
 )
 
 type scheduleListResponse struct {

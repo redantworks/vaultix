@@ -3,7 +3,7 @@ package agentupdate
 import (
 	"fmt"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // MaxArtifactBytes caps one uploaded agent binary (release binaries are a

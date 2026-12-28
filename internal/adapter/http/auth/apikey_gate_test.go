@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	apikeysvc "github.com/vaultix/vaultix/internal/usecase/apikey"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
+	"github.com/redantworks/vaultix/internal/domain"
+	apikeysvc "github.com/redantworks/vaultix/internal/usecase/apikey"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
 )
 
 // fakeKeys verifies canned API keys by token.

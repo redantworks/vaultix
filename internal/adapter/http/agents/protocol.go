@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	agentuc "github.com/vaultix/vaultix/internal/usecase/agent"
-	discoveryuc "github.com/vaultix/vaultix/internal/usecase/discovery"
+	"github.com/redantworks/vaultix/internal/domain"
+	agentuc "github.com/redantworks/vaultix/internal/usecase/agent"
+	discoveryuc "github.com/redantworks/vaultix/internal/usecase/discovery"
 )
 
 // withAgentAuth validates the agent bearer credential against the domain

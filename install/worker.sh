@@ -4,7 +4,7 @@
 #
 # Installs the agent binary, enrolls this VM with the manager, and starts
 # the systemd service:
-#   curl -fsSL https://github.com/doko89/vaultix/releases/latest/download/worker.sh \
+#   curl -fsSL https://github.com/redantworks/vaultix/releases/latest/download/worker.sh \
 #     | sudo MANAGER_URL=http://manager:8080 VAULTIX_ENROLL_TOKEN=<token> bash -s --
 #
 # The --token / VAULTIX_ENROLL_TOKEN value is the SINGLE-USE enroll token
@@ -19,7 +19,7 @@
 #
 set -euo pipefail
 
-REPO="doko89/vaultix"
+REPO="redantworks/vaultix"
 VERSION="latest"
 MANAGER="${MANAGER_URL:-}"
 TOKEN="${VAULTIX_ENROLL_TOKEN:-}"
@@ -200,7 +200,7 @@ log "wrote /etc/vaultix/agent.yaml (mode 600, vaultix-owned)"
 cat > /etc/systemd/system/vaultix-agent.service <<'EOF'
 [Unit]
 Description=Vaultix Agent - per-VM backup executor
-Documentation=https://github.com/doko89/vaultix
+Documentation=https://github.com/redantworks/vaultix
 After=network-online.target docker.service
 Wants=network-online.target
 StartLimitIntervalSec=300

@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	authhttp "github.com/vaultix/vaultix/internal/adapter/http/auth"
+	authhttp "github.com/redantworks/vaultix/internal/adapter/http/auth"
 )
 
 // serve_test.go: cookie_secure mode resolution for `manager serve`

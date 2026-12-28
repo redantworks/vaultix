@@ -14,11 +14,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	adapterhttp "github.com/vaultix/vaultix/internal/adapter/http"
-	"github.com/vaultix/vaultix/internal/adapter/http/platform"
-	"github.com/vaultix/vaultix/internal/domain"
-	audituc "github.com/vaultix/vaultix/internal/usecase/audit"
-	notificationuc "github.com/vaultix/vaultix/internal/usecase/notification"
+	adapterhttp "github.com/redantworks/vaultix/internal/adapter/http"
+	"github.com/redantworks/vaultix/internal/adapter/http/platform"
+	"github.com/redantworks/vaultix/internal/domain"
+	audituc "github.com/redantworks/vaultix/internal/usecase/audit"
+	notificationuc "github.com/redantworks/vaultix/internal/usecase/notification"
 )
 
 func discardLogger() *slog.Logger {

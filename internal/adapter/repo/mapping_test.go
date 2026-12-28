@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/db/gen"
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/db/gen"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 func TestScheduleCodecRoundTrips(t *testing.T) {

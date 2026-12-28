@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // verifyIDToken parses the compact JWS, verifies the signature against the

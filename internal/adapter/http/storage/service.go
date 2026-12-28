@@ -3,8 +3,8 @@ package storage
 import (
 	"context"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	ustorage "github.com/vaultix/vaultix/internal/usecase/storage"
+	"github.com/redantworks/vaultix/internal/domain"
+	ustorage "github.com/redantworks/vaultix/internal/usecase/storage"
 )
 
 // Service is the narrow storage use-case seam this package serves. It is

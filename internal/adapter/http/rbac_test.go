@@ -12,16 +12,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
-	authhttp "github.com/vaultix/vaultix/internal/adapter/http/auth"
-	jobshttp "github.com/vaultix/vaultix/internal/adapter/http/jobs"
-	platformhttp "github.com/vaultix/vaultix/internal/adapter/http/platform"
-	"github.com/vaultix/vaultix/internal/domain"
-	agentuc "github.com/vaultix/vaultix/internal/usecase/agent"
-	updateuc "github.com/vaultix/vaultix/internal/usecase/agentupdate"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
-	discoveryuc "github.com/vaultix/vaultix/internal/usecase/discovery"
-	jobuc "github.com/vaultix/vaultix/internal/usecase/job"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
+	authhttp "github.com/redantworks/vaultix/internal/adapter/http/auth"
+	jobshttp "github.com/redantworks/vaultix/internal/adapter/http/jobs"
+	platformhttp "github.com/redantworks/vaultix/internal/adapter/http/platform"
+	"github.com/redantworks/vaultix/internal/domain"
+	agentuc "github.com/redantworks/vaultix/internal/usecase/agent"
+	updateuc "github.com/redantworks/vaultix/internal/usecase/agentupdate"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
+	discoveryuc "github.com/redantworks/vaultix/internal/usecase/discovery"
+	jobuc "github.com/redantworks/vaultix/internal/usecase/job"
 )
 
 // ---------- fakes ----------

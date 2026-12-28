@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	ustorage "github.com/vaultix/vaultix/internal/usecase/storage"
+	ustorage "github.com/redantworks/vaultix/internal/usecase/storage"
 )
 
 func testRegistry(t *testing.T, fake *fakeS3, prefix string) *Registry {

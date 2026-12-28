@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 type fakeRepo struct {

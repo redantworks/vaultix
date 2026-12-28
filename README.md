@@ -13,7 +13,7 @@ URLs — no floating branch):
 `/opt/vaultix`, generates secrets unless provided, waits for `/healthz`:
 
 ```bash
-curl -fsSL https://github.com/doko89/vaultix/releases/latest/download/server.sh \
+curl -fsSL https://github.com/redantworks/vaultix/releases/latest/download/server.sh \
   | sudo bash -s -- --port 8080
 ```
 
@@ -27,7 +27,7 @@ compose file before exposing anything.
 redeems the enroll token, writes config + systemd unit, starts the service:
 
 ```bash
-curl -fsSL https://github.com/doko89/vaultix/releases/latest/download/worker.sh \
+curl -fsSL https://github.com/redantworks/vaultix/releases/latest/download/worker.sh \
   | sudo MANAGER_URL=http://<manager-host>:8080 VAULTIX_ENROLL_TOKEN=<token> bash -s --
 ```
 
@@ -38,14 +38,14 @@ the single-use token from step 2 of the manager installer's output. Check with
 macOS (launchd daemon, runs as root):
 
 ```bash
-curl -fsSL https://github.com/doko89/vaultix/releases/latest/download/worker-macos.sh \
+curl -fsSL https://github.com/redantworks/vaultix/releases/latest/download/worker-macos.sh \
   | sudo MANAGER_URL=https://<manager-host>:8443 VAULTIX_ENROLL_TOKEN=<token> bash -s --
 ```
 
 Windows (Administrator PowerShell; agent runs as a LocalSystem service):
 
 ```powershell
-Invoke-WebRequest https://github.com/doko89/vaultix/releases/latest/download/worker-windows.ps1 -OutFile worker-windows.ps1
+Invoke-WebRequest https://github.com/redantworks/vaultix/releases/latest/download/worker-windows.ps1 -OutFile worker-windows.ps1
 .\worker-windows.ps1 -Manager https://<manager-host>:8443 -Token <token>
 ```
 
@@ -57,7 +57,7 @@ binary + restart the service manually); Windows file selectors accept both
 from the latest release, mint a key with your login session, then verify it:
 
 ```bash
-curl -fsSL -o vaultix-cli https://github.com/doko89/vaultix/releases/latest/download/vaultix-cli-linux-amd64
+curl -fsSL -o vaultix-cli https://github.com/redantworks/vaultix/releases/latest/download/vaultix-cli-linux-amd64
 chmod +x vaultix-cli
 curl -s -b vaultix_session=<session-cookie> -X POST http://<manager-host>:8080/api/api-keys \
   -H 'Content-Type: application/json' \
@@ -309,3 +309,7 @@ presign` is GET-only and must not be used for the PUT probe). Fix:
 upgrade to a fixed
 server build; only if query auth is proven broken, opt the destination
 into `upload_mode: direct` (see the doc's warnings first).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

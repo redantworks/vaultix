@@ -7,8 +7,8 @@ import (
 
 	"github.com/go-playground/validator/v10"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	apikeysvc "github.com/vaultix/vaultix/internal/usecase/apikey"
+	"github.com/redantworks/vaultix/internal/domain"
+	apikeysvc "github.com/redantworks/vaultix/internal/usecase/apikey"
 )
 
 // Router is the minimal routing surface Mount needs. It deliberately

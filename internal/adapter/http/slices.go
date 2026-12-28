@@ -5,15 +5,15 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	agentshttp "github.com/vaultix/vaultix/internal/adapter/http/agents"
-	apikeyshttp "github.com/vaultix/vaultix/internal/adapter/http/apikeys"
-	authhttp "github.com/vaultix/vaultix/internal/adapter/http/auth"
-	jobshttp "github.com/vaultix/vaultix/internal/adapter/http/jobs"
-	platformhttp "github.com/vaultix/vaultix/internal/adapter/http/platform"
-	policieshttp "github.com/vaultix/vaultix/internal/adapter/http/policies"
-	restorehttp "github.com/vaultix/vaultix/internal/adapter/http/restore"
-	storagehttp "github.com/vaultix/vaultix/internal/adapter/http/storage"
-	"github.com/vaultix/vaultix/internal/domain"
+	agentshttp "github.com/redantworks/vaultix/internal/adapter/http/agents"
+	apikeyshttp "github.com/redantworks/vaultix/internal/adapter/http/apikeys"
+	authhttp "github.com/redantworks/vaultix/internal/adapter/http/auth"
+	jobshttp "github.com/redantworks/vaultix/internal/adapter/http/jobs"
+	platformhttp "github.com/redantworks/vaultix/internal/adapter/http/platform"
+	policieshttp "github.com/redantworks/vaultix/internal/adapter/http/policies"
+	restorehttp "github.com/redantworks/vaultix/internal/adapter/http/restore"
+	storagehttp "github.com/redantworks/vaultix/internal/adapter/http/storage"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // SliceDeps carries one Deps per slice package. Sections whose required

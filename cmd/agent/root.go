@@ -16,7 +16,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vaultix/vaultix/internal/agent"
+	"github.com/redantworks/vaultix/internal/agent"
 )
 
 // defaultConfigPath is used when --config is not given.

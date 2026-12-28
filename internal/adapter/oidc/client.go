@@ -15,8 +15,8 @@ import (
 
 	"github.com/cenkalti/backoff/v5"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	auth "github.com/vaultix/vaultix/internal/usecase/auth"
+	"github.com/redantworks/vaultix/internal/domain"
+	auth "github.com/redantworks/vaultix/internal/usecase/auth"
 )
 
 const (

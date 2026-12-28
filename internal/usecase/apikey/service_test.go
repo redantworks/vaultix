@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
+	"github.com/redantworks/vaultix/internal/domain"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
 )
 
 type fakeKeys struct {

@@ -5,7 +5,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // Methods allowed per target type (PRD §7.7: database backup must use

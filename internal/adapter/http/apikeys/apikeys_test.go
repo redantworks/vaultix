@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	apikeysvc "github.com/vaultix/vaultix/internal/usecase/apikey"
+	"github.com/redantworks/vaultix/internal/domain"
+	apikeysvc "github.com/redantworks/vaultix/internal/usecase/apikey"
 )
 
 var errBoom = errors.New("boom")

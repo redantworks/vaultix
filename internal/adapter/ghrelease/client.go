@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	updateuc "github.com/vaultix/vaultix/internal/usecase/agentupdate"
+	updateuc "github.com/redantworks/vaultix/internal/usecase/agentupdate"
 )
 
 const (

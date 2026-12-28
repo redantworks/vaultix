@@ -24,11 +24,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/internal/adapter/crypto"
-	"github.com/vaultix/vaultix/internal/adapter/oidc"
-	"github.com/vaultix/vaultix/internal/adapter/repo"
-	"github.com/vaultix/vaultix/internal/adapter/session"
-	authuc "github.com/vaultix/vaultix/internal/usecase/auth"
+	"github.com/redantworks/vaultix/internal/adapter/crypto"
+	"github.com/redantworks/vaultix/internal/adapter/oidc"
+	"github.com/redantworks/vaultix/internal/adapter/repo"
+	"github.com/redantworks/vaultix/internal/adapter/session"
+	authuc "github.com/redantworks/vaultix/internal/usecase/auth"
 )
 
 func openManagerTestDB(t *testing.T) *pgxpool.Pool {

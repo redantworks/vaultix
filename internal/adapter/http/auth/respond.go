@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-playground/validator/v10"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
-	usersvc "github.com/vaultix/vaultix/internal/usecase/user"
+	"github.com/redantworks/vaultix/internal/domain"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
+	usersvc "github.com/redantworks/vaultix/internal/usecase/user"
 )
 
 // respond.go: JSON envelopes, error mapping, and output redaction.

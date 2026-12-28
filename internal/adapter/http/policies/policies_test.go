@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	policyuc "github.com/vaultix/vaultix/internal/usecase/policy"
-	scheduleuc "github.com/vaultix/vaultix/internal/usecase/schedule"
+	"github.com/redantworks/vaultix/internal/domain"
+	policyuc "github.com/redantworks/vaultix/internal/usecase/policy"
+	scheduleuc "github.com/redantworks/vaultix/internal/usecase/schedule"
 )
 
 // ---- Stubs ----

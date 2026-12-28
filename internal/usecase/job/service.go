@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // CancelNotifier tells an agent that one of its jobs was cancelled.

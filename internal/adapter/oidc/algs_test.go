@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // algs_test.go: signature algorithms, client-auth fallback, discovery and

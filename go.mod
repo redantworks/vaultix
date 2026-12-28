@@ -1,4 +1,4 @@
-module github.com/vaultix/vaultix
+module github.com/redantworks/vaultix
 
 go 1.27.0
 

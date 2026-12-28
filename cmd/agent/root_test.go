@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/vaultix/vaultix/internal/agent"
+	"github.com/redantworks/vaultix/internal/agent"
 )
 
 func execute(args ...string) (stdout, stderr string, err error) {

@@ -3,8 +3,8 @@ package repo
 import (
 	"context"
 
-	"github.com/vaultix/vaultix/db/gen"
-	"github.com/vaultix/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/db/gen"
+	"github.com/redantworks/vaultix/internal/domain"
 )
 
 // RestoreJobRepo implements domain.RestoreJobRepository on restore_jobs.

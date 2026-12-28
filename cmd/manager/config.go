@@ -123,7 +123,7 @@ func (c Config) RetentionSweepInterval() time.Duration {
 // UpdateRepoOrDefault returns the release repo to sync agent binaries from.
 func (c Config) UpdateRepoOrDefault() string {
 	if strings.TrimSpace(c.UpdateRepo) == "" {
-		return "doko89/vaultix"
+		return "redantworks/vaultix"
 	}
 	return strings.TrimSpace(c.UpdateRepo)
 }
@@ -247,7 +247,7 @@ func loadConfig(configPath string) (Config, error) {
 	viper.SetDefault("heartbeat_timeout_seconds", 300)
 	viper.SetDefault("dispatch_interval_seconds", 30)
 	viper.SetDefault("janitor_interval_seconds", 300)
-	viper.SetDefault("update_repo", "doko89/vaultix")
+	viper.SetDefault("update_repo", "redantworks/vaultix")
 	viper.SetDefault("update_api", "https://api.github.com")
 	viper.SetDefault("update_check_interval_seconds", 21600)
 	viper.SetDefault("retention_sweep_interval_seconds", 86400)

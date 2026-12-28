@@ -12,8 +12,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
 
-	"github.com/vaultix/vaultix/internal/domain"
-	"github.com/vaultix/vaultix/internal/usecase/job"
+	"github.com/redantworks/vaultix/internal/domain"
+	"github.com/redantworks/vaultix/internal/usecase/job"
 )
 
 // Service is the job use-case surface this package needs. It mirrors

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	authsvc "github.com/vaultix/vaultix/internal/usecase/auth"
+	authsvc "github.com/redantworks/vaultix/internal/usecase/auth"
 )
 
 // session_cookie_test.go: regression tests for the login-loop bug — the
