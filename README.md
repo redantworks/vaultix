@@ -1,3 +1,5 @@
+![Vaultix — centralized infrastructure backup platform](docs/banner.svg)
+
 # Vaultix
 
 Centralized infrastructure backup platform: a central Manager (web UI, API,
