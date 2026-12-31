@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -334,7 +335,7 @@ func directMatch(pat, matchName string) bool {
 	if strings.Contains(pat, "/") {
 		return matchPattern(pat, matchName)
 	}
-	return matchPattern(pat, filepath.Base(matchName))
+	return matchPattern(pat, path.Base(matchName))
 }
 
 // includeCovers reports whether an ancestor directory of matchName
@@ -357,11 +358,13 @@ func includeCovers(pat, matchName string) bool {
 }
 
 // matchPattern matches pat against a slash-separated path. A "**" segment
-// crosses any number of directories; every other segment uses
-// filepath.Match, where "*" never crosses "/".
+// crosses any number of directories; every other segment uses path.Match
+// (never filepath.Match: on Windows the separator is `\`, so `*` would
+// cross `/` and silently drop more than configured). Policy validation
+// uses path.Match too, so validation and matching agree on every OS.
 func matchPattern(pat, s string) bool {
 	if !strings.Contains(pat, "**") {
-		ok, _ := filepath.Match(pat, s)
+		ok, _ := path.Match(pat, s)
 		return ok
 	}
 	return matchSegments(strings.Split(pat, "/"), strings.Split(s, "/"))
@@ -383,7 +386,7 @@ func matchSegments(pat, s []string) bool {
 	if len(s) == 0 {
 		return false
 	}
-	ok, _ := filepath.Match(pat[0], s[0])
+	ok, _ := path.Match(pat[0], s[0])
 	if !ok {
 		return false
 	}
@@ -418,7 +421,7 @@ func matchBelow(pat, dir []string) bool {
 	if pat[0] == "**" {
 		return matchBelow(pat[1:], dir) || matchBelow(pat, dir[1:])
 	}
-	if ok, _ := filepath.Match(pat[0], dir[0]); !ok {
+	if ok, _ := path.Match(pat[0], dir[0]); !ok {
 		return false
 	}
 	return matchBelow(pat[1:], dir[1:])

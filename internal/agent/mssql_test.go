@@ -96,7 +96,7 @@ func TestHeartbeatLeavesCapabilitiesNilByDefault(t *testing.T) {
 	_, err := r.Beat(context.Background())
 	require.NoError(t, err)
 	require.Len(t, stub.Heartbeats, 1)
-	assert.Nil(t, stub.Heartbeats[0].Capabilities, "unset capabilities must stay nil so the manager keeps its stored set")
+	assert.Nil(t, stub.Heartbeats[0].Capabilities, "unset capabilities stay nil on the wire; the manager treats a capability-less beat as an empty set")
 }
 
 func TestMSSQLBackupTSQLExact(t *testing.T) {

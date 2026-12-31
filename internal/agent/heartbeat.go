@@ -38,8 +38,9 @@ type HeartbeatRunner struct {
 	Version  string
 	Logger   *slog.Logger
 	// Capabilities is the advertised set computed once at run start
-	// (DetectCapabilities). Nil leaves the manager's stored set untouched;
-	// non-nil replaces it, driving PollJobs capability filtering.
+	// (DetectCapabilities). Every beat carries the full authoritative set;
+	// a beat with no capabilities clears the manager's stored set, so a
+	// downgraded agent can never inherit a stale one.
 	Capabilities []string
 
 	// NewBackOff builds the backoff strategy; defaults to DefaultBackOff.

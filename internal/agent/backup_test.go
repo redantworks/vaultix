@@ -601,3 +601,56 @@ func (s stubVolumeResolver) ResolveVolume(_ context.Context, name string) (Disco
 	}
 	return s.vol, nil
 }
+
+// TestMatchPatternStarNeverCrossesSlash pins the documented rule that a bare
+// "*" never crosses "/". The matcher must use path.Match (not filepath.Match,
+// whose separator is `\` on Windows, letting `*` span directories and
+// silently drop more than configured). On Linux both matchers agree, so this
+// only fails on Windows with the wrong matcher — that is the regression it
+// guards, since the release workflow ships a Windows agent.
+func TestMatchPatternStarNeverCrossesSlash(t *testing.T) {
+	cases := []struct {
+		pattern string
+		path    string
+		want    bool
+	}{
+		{"config/*.json", "config/app.json", true},
+		{"config/*.json", "config/sub/nested.json", false},
+		{"config/?.json", "config/a.json", true},
+		{"config/?.json", "config/sub/a.json", false},
+		{"data/*/db/*.sql", "data/x/db/a.sql", true},
+		{"data/*/db/*.sql", "data/x/y/db/a.sql", false},
+		{"*", "top.txt", true},
+		{"*", "sub/note.txt", false},
+		{"**/*.log", "deep/nested/app.log", true},
+		{"data/**", "data/sub/deep/c.txt", true},
+	}
+	for _, tc := range cases {
+		assert.Equal(t, tc.want, matchPattern(tc.pattern, tc.path),
+			"matchPattern(%q, %q)", tc.pattern, tc.path)
+	}
+}
+
+func TestFilesystemExcludeStarDoesNotCrossDirectories(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"config/app.json",
+		"config/sub/nested.json",
+		"config/sub/deep/deeper.json",
+		"keep.txt",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"config/*.json"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/keep.txt")
+	assert.NotContains(t, entries, base+"/config/app.json")
+	assert.Contains(t, entries, base+"/config/sub/nested.json", "`*` must not cross `/`: nested files stay backed up")
+	assert.Contains(t, entries, base+"/config/sub/deep/deeper.json")
+}
