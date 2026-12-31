@@ -305,14 +305,21 @@ documented above.
 Old installs ship a systemd unit that sandboxes `/usr/local/bin`, so the
 agent cannot stage its new binary — and self-update cannot repair these
 hosts itself. While no job is running, repair manually: replace
-`/etc/systemd/system/vaultix-agent.service` with
-`deploy/agent/vaultix-agent.service`, check `systemctl cat vaultix-agent`
-for drop-ins that set `ProtectSystem`, `ReadWritePaths` or `User` and
-remove them, run `chown root:root /usr/local/bin/vaultix-agent`, then
-`systemctl daemon-reload && systemctl restart vaultix-agent`. The other
-route is re-running `worker.sh`, which needs a fresh single-use enroll
-token and depends on the restart fix to apply the new unit. The current
-root unit removes filesystem sandboxing by design.
+`/etc/systemd/system/vaultix-agent.service` with the shipped unit for your
+release tag, e.g. `curl -fsSL -o /etc/systemd/system/vaultix-agent.service
+https://raw.githubusercontent.com/redantworks/vaultix/vX.Y.Z/deploy/agent/vaultix-agent.service`,
+check `systemctl cat vaultix-agent` for drop-ins that set `ProtectSystem`,
+`ReadWritePaths` or `User` and remove them, reinstall
+`/usr/local/bin/vaultix-agent` from the release
+(`vaultix-agent-linux-amd64` or `-arm64`) and verify it against
+`sha256sums.txt` — old installs ran a vaultix-owned binary that the
+repaired unit will now run as root, so at minimum verify its checksum
+before restarting — run `chown root:root /usr/local/bin/vaultix-agent
+/etc/vaultix/agent.yaml`, then `systemctl daemon-reload && systemctl
+restart vaultix-agent`. The other route is re-running `worker.sh`, which
+needs a fresh single-use enroll token and depends on the restart fix to
+apply the new unit. The current root unit removes filesystem sandboxing by
+design.
 
 **Uploads fail with `403 SignatureDoesNotMatch`, but `aws s3 cp` works.**
 Affected RustFS builds (reported: 1.0.0) reject all SigV4 presigned-URL

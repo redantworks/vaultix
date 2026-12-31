@@ -192,14 +192,17 @@ log "redeemed: agent ${AGENT_ID}"
 # --- persist agent config ------------------------------------------------------
 # State/work paths are pinned under /var/lib/vaultix via the agent's
 # VAULTIX_AGENT_* env overrides (defaults would point at root's home since
-# enrollment runs as root, but the service runs as vaultix).
+# enrollment runs as root).
 VAULTIX_AGENT_STATE_FILE=/var/lib/vaultix/agent-state.json \
 VAULTIX_AGENT_WORK_DIR=/var/lib/vaultix/work \
   vaultix-agent enroll --config /etc/vaultix/agent.yaml \
     --manager "${MANAGER}" --token "${AGENT_CRED}" --agent-id "${AGENT_ID}"
-chown vaultix:vaultix /etc/vaultix/agent.yaml
+# Root-owned by design: the service runs as root and takes its manager URL
+# from this file, so vaultix ownership would let a non-root account point
+# root at a rogue manager. Explicit so re-runs repair older installs.
+chown root:root /etc/vaultix/agent.yaml
 chmod 600 /etc/vaultix/agent.yaml
-log "wrote /etc/vaultix/agent.yaml (mode 600, vaultix-owned)"
+log "wrote /etc/vaultix/agent.yaml (mode 600, root-owned)"
 
 # --- systemd unit (based on deploy/agent/vaultix-agent.service) -----------------
 cat > /etc/systemd/system/vaultix-agent.service <<'EOF'
