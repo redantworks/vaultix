@@ -195,6 +195,11 @@ type reportResponse struct {
 type grantObjectDTO struct {
 	Key       string `json:"key" validate:"required,max=1024"`
 	SizeBytes uint64 `json:"size_bytes"`
+	// SHA256 is the agent-observed bare hex sha256 of the exact bytes to
+	// PUT. Shape-checked here; presence/format is enforced in the handler
+	// so a malformed digest fails with an actionable message instead of
+	// minting a grant that strict servers would reject.
+	SHA256 string `json:"sha256" validate:"max=128"`
 }
 
 type uploadGrantsRequest struct {

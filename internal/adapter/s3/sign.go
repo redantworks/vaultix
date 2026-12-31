@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -75,6 +76,51 @@ func encodeComponent(s string, isPath bool) string {
 // encodePath encodes an absolute request path, preserving slashes.
 func encodePath(path string) string {
 	return encodeComponent(path, true)
+}
+
+// canonicalSignedHeaders renders the canonical-headers block and the
+// SignedHeaders value for host plus extra signed headers. Names are
+// lowercased and sorted; values are trimmed with inner whitespace collapsed
+// per SigV4. It rejects a "host" entry in extra (host is always signed)
+// and empty values, failing closed on programmer error.
+func canonicalSignedHeaders(host string, extra map[string]string) (block, signed string, err error) {
+	names := make([]string, 0, len(extra)+1)
+	values := make(map[string]string, len(extra)+1)
+	names = append(names, "host")
+	values["host"] = host
+	for k, v := range extra {
+		name := strings.ToLower(strings.TrimSpace(k))
+		if name == "" {
+			return "", "", fmt.Errorf("s3: signed header name is required")
+		}
+		if name == "host" {
+			return "", "", fmt.Errorf("s3: signed header %q duplicates host", k)
+		}
+		value := canonicalHeaderValue(v)
+		if value == "" {
+			return "", "", fmt.Errorf("s3: signed header %q value is required", k)
+		}
+		if _, dup := values[name]; dup {
+			return "", "", fmt.Errorf("s3: signed header %q is duplicated", k)
+		}
+		names = append(names, name)
+		values[name] = value
+	}
+	slices.Sort(names)
+	var b strings.Builder
+	for _, n := range names {
+		b.WriteString(n)
+		b.WriteByte(':')
+		b.WriteString(values[n])
+		b.WriteByte('\n')
+	}
+	return b.String(), strings.Join(names, ";"), nil
+}
+
+// canonicalHeaderValue trims surrounding whitespace and collapses inner
+// runs to single spaces, per the SigV4 canonical-request rules.
+func canonicalHeaderValue(v string) string {
+	return strings.Join(strings.Fields(v), " ")
 }
 
 // canonicalQuery renders sorted, encoded k=v pairs joined by '&'.

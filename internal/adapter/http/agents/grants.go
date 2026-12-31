@@ -83,7 +83,12 @@ func (h *handler) handleUploadGrants(w http.ResponseWriter, r *http.Request) {
 			h.writeError(w, r, writeTooLarge(o.Key))
 			return
 		}
-		objects = append(objects, UploadObjectRequest{Key: o.Key, SizeBytes: o.SizeBytes})
+		if strings.TrimSpace(o.SHA256) != "" && (len(strings.TrimSpace(o.SHA256)) != 64 || !isHexDigest(strings.TrimSpace(o.SHA256))) {
+			h.writeError(w, r, fmt.Errorf("%w: object %q: sha256 must be 64 hex chars",
+				domain.ErrValidation, o.Key))
+			return
+		}
+		objects = append(objects, UploadObjectRequest{Key: o.Key, SizeBytes: o.SizeBytes, SHA256: strings.TrimSpace(o.SHA256)})
 	}
 	grants, err := h.grants.IssueUploadGrants(r.Context(), cred.AgentID, jobID, objects)
 	if err != nil {

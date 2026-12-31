@@ -107,7 +107,10 @@ func (c *Client) bucketTarget() (host, path string) {
 }
 
 // PresignPut mints a short-lived PUT grant for key, which must belong to
-// jobID's scope. A zero ttl selects the default.
+// jobID's scope. A zero ttl selects the default. The grant signs host only;
+// the PUT must not carry any x-amz-* headers (strict SigV4 servers reject
+// unsigned ones), so callers that stamp user metadata must use
+// PresignPutWithChecksum instead.
 func (c *Client) PresignPut(ctx context.Context, jobID, key string, ttl time.Duration) (Grant, error) {
 	if err := ctx.Err(); err != nil {
 		return Grant{}, fmt.Errorf("s3: presign PUT: %w", err)
@@ -115,11 +118,63 @@ func (c *Client) PresignPut(ctx context.Context, jobID, key string, ttl time.Dur
 	if err := ValidateScopedKey(c.prefix, jobID, key); err != nil {
 		return Grant{}, err
 	}
-	g, err := c.presign(http.MethodPut, key, nil, ttl)
+	g, err := c.presign(http.MethodPut, key, nil, ttl, nil)
 	if err != nil {
 		return Grant{}, fmt.Errorf("s3: presign PUT: %w", err)
 	}
 	return g, nil
+}
+
+// ChecksumHeader is the user-metadata header carrying the staged payload's
+// checksum ("sha256:<hex>"). The manager signs it into PUT grants and the
+// agent sends it verbatim; signing (rather than merely sending) is what
+// strict SigV4 servers require. The agent package mirrors this name.
+const ChecksumHeader = "x-amz-meta-checksum"
+
+// PresignPutWithChecksum mints a short-lived PUT grant for key with the
+// checksum header signed in. sha256Hex is the bare hex sha256 of the exact
+// bytes the agent will PUT; the returned Headers must be sent verbatim on
+// the PUT (a signed header the request omits fails verification, and any
+// other x-amz-* header fails strict servers as unsigned).
+func (c *Client) PresignPutWithChecksum(ctx context.Context, jobID, key, sha256Hex string, ttl time.Duration) (Grant, error) {
+	if err := ctx.Err(); err != nil {
+		return Grant{}, fmt.Errorf("s3: presign PUT: %w", err)
+	}
+	if err := ValidateScopedKey(c.prefix, jobID, key); err != nil {
+		return Grant{}, err
+	}
+	headers, err := signedChecksumHeaders(sha256Hex)
+	if err != nil {
+		return Grant{}, fmt.Errorf("s3: presign PUT: %w", err)
+	}
+	g, err := c.presign(http.MethodPut, key, nil, ttl, headers)
+	if err != nil {
+		return Grant{}, fmt.Errorf("s3: presign PUT: %w", err)
+	}
+	return g, nil
+}
+
+// signedChecksumHeaders validates a bare hex sha256 digest and renders the
+// signed checksum header. Malformed digests fail closed: a grant must never
+// pin metadata the verifier cannot reproduce.
+func signedChecksumHeaders(sha256Hex string) (map[string]string, error) {
+	digest := strings.ToLower(strings.TrimSpace(sha256Hex))
+	if len(digest) != 64 || !isHexDigest(digest) {
+		return nil, fmt.Errorf("s3: sha256 must be 64 hex chars")
+	}
+	return map[string]string{ChecksumHeader: "sha256:" + digest}, nil
+}
+
+// isHexDigest reports whether s is all ASCII hex digits.
+func isHexDigest(s string) bool {
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		if ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f' || ch >= 'A' && ch <= 'F' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 // PresignGet mints a short-lived GET grant for key, which must belong to
@@ -131,7 +186,7 @@ func (c *Client) PresignGet(ctx context.Context, jobID, key string, ttl time.Dur
 	if err := ValidateScopedKey(c.prefix, jobID, key); err != nil {
 		return Grant{}, err
 	}
-	g, err := c.presign(http.MethodGet, key, nil, ttl)
+	g, err := c.presign(http.MethodGet, key, nil, ttl, nil)
 	if err != nil {
 		return Grant{}, fmt.Errorf("s3: presign GET: %w", err)
 	}
@@ -145,7 +200,21 @@ func (c *Client) presignPutShaped(key string, ttl time.Duration) (Grant, error) 
 	if err := ValidateJobScopedShape(c.prefix, key); err != nil {
 		return Grant{}, err
 	}
-	return c.presign(http.MethodPut, key, nil, ttl)
+	return c.presign(http.MethodPut, key, nil, ttl, nil)
+}
+
+// presignPutShapedWithChecksum is the checksum-signed counterpart of
+// presignPutShaped: the checksum header is folded into SignedHeaders and
+// returned for the PUT to send verbatim.
+func (c *Client) presignPutShapedWithChecksum(key, sha256Hex string, ttl time.Duration) (Grant, error) {
+	if err := ValidateJobScopedShape(c.prefix, key); err != nil {
+		return Grant{}, err
+	}
+	headers, err := signedChecksumHeaders(sha256Hex)
+	if err != nil {
+		return Grant{}, err
+	}
+	return c.presign(http.MethodPut, key, nil, ttl, headers)
 }
 
 // presignGetShaped is the GET counterpart of presignPutShaped.
@@ -153,11 +222,15 @@ func (c *Client) presignGetShaped(key string, ttl time.Duration) (Grant, error) 
 	if err := ValidateJobScopedShape(c.prefix, key); err != nil {
 		return Grant{}, err
 	}
-	return c.presign(http.MethodGet, key, nil, ttl)
+	return c.presign(http.MethodGet, key, nil, ttl, nil)
 }
 
-// presign builds a SigV4 query-authenticated URL for method + key.
-func (c *Client) presign(method, key string, sub map[string]string, ttl time.Duration) (Grant, error) {
+// presign builds a SigV4 query-authenticated URL for method + key, signing
+// host plus any extra headers. Extra headers are part of the signature: the
+// request must send them verbatim, and must not send any other x-amz-*
+// headers (strict servers reject unsigned ones). A nil extras map signs host
+// only, exactly as before.
+func (c *Client) presign(method, key string, sub map[string]string, ttl time.Duration, headers map[string]string) (Grant, error) {
 	ttl, err := normalizeTTL(ttl, c.maxTTL)
 	if err != nil {
 		return Grant{}, err
@@ -170,6 +243,10 @@ func (c *Client) presign(method, key string, sub map[string]string, ttl time.Dur
 	host, rawPath := c.target(key)
 	canonicalURI := encodePath(rawPath)
 
+	canonicalHeaders, signedHeaders, err := canonicalSignedHeaders(host, headers)
+	if err != nil {
+		return Grant{}, err
+	}
 	params := make(url.Values, len(sub)+5)
 	for k, v := range sub {
 		params.Set(k, v)
@@ -178,20 +255,24 @@ func (c *Client) presign(method, key string, sub map[string]string, ttl time.Dur
 	params.Set("X-Amz-Credential", c.access+"/"+scope)
 	params.Set("X-Amz-Date", amzDate)
 	params.Set("X-Amz-Expires", strconv.FormatInt(int64(ttl/time.Second), 10))
-	params.Set("X-Amz-SignedHeaders", "host")
+	params.Set("X-Amz-SignedHeaders", signedHeaders)
 	canonicalQS := canonicalQuery(params)
 
 	canonicalRequest := strings.Join([]string{
-		method, canonicalURI, canonicalQS, "host:" + host + "\n", "host", "UNSIGNED-PAYLOAD",
+		method, canonicalURI, canonicalQS, canonicalHeaders, signedHeaders, "UNSIGNED-PAYLOAD",
 	}, "\n")
 	stringToSign := amzAlgorithm + "\n" + amzDate + "\n" + scope + "\n" + sha256Hex(canonicalRequest)
 	signature := hexEncode(hmacSHA256(deriveSigningKey(c.secret, dateStamp, c.region), stringToSign))
 
 	rawURL := c.scheme + "://" + host + canonicalURI + "?" + canonicalQS + "&X-Amz-Signature=" + signature
+	out := make(map[string]string, len(headers))
+	for k, v := range headers {
+		out[strings.ToLower(strings.TrimSpace(k))] = canonicalHeaderValue(v)
+	}
 	return Grant{
 		Method:    method,
 		URL:       rawURL,
-		Headers:   map[string]string{},
+		Headers:   out,
 		ExpiresAt: now.Add(ttl),
 		Bucket:    c.bucket,
 		ObjectKey: key,

@@ -239,6 +239,13 @@ type AuditFilter struct {
 type ObjectStorage interface {
 	// PresignUpload returns a short-lived URL for one object write.
 	PresignUpload(ctx context.Context, destinationID, objectKey string, ttl time.Duration) (string, error)
+	// PresignUploadWithChecksum returns a short-lived PUT URL with the
+	// checksum header (x-amz-meta-checksum) signed in, plus the headers the
+	// PUT must send verbatim. sha256Hex is the bare hex sha256 of the exact
+	// bytes the agent will PUT. Signing (rather than merely sending) the
+	// header is what strict SigV4 servers require: a presigned request
+	// carrying an unsigned x-amz-* header is rejected with 403.
+	PresignUploadWithChecksum(ctx context.Context, destinationID, objectKey, sha256Hex string, ttl time.Duration) (signedURL string, headers map[string]string, err error)
 	// PresignDownload returns a short-lived URL for one object read.
 	PresignDownload(ctx context.Context, destinationID, objectKey string, ttl time.Duration) (string, error)
 	// Head returns stored size/checksum for verification.

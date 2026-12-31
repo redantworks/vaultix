@@ -166,7 +166,7 @@ func (c *Client) PresignUploadPart(ctx context.Context, jobID, key, uploadID str
 		"partNumber": strconv.Itoa(partNumber),
 		"uploadId":   uploadID,
 	}
-	g, err := c.presign(http.MethodPut, key, sub, ttl)
+	g, err := c.presign(http.MethodPut, key, sub, ttl, nil)
 	if err != nil {
 		return Grant{}, fmt.Errorf("s3: presign part: %w", err)
 	}

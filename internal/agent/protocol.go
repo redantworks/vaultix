@@ -234,10 +234,13 @@ type ResourceReport struct {
 
 // GrantObject is one object the agent proposes to upload. Key is the
 // proposed object name (e.g. "t0-host_filesystem.tar.zst"); the manager
-// returns the full storage key verbatim in each grant.
+// returns the full storage key verbatim in each grant. SHA256 is the bare
+// hex sha256 of the exact bytes to PUT; the manager signs it into the grant
+// as the checksum header so strict SigV4 servers accept the upload.
 type GrantObject struct {
 	Key       string `json:"key"`
 	SizeBytes int64  `json:"size_bytes"`
+	SHA256    string `json:"sha256,omitempty"`
 }
 
 // UploadGrantsRequest is POST /api/agent/jobs/{id}/upload-grants.
