@@ -32,7 +32,8 @@ Usage: worker.sh [options]
 
 One-shot Vaultix agent setup: downloads the agent binary, redeems the
 enroll token, writes config + systemd unit, starts the service. Must run
-as root.
+as root. Re-running restarts the service to apply the new unit, which
+interrupts any job in flight.
 
 Options:
   --manager URL   Manager base URL (or env MANAGER_URL). Required.
@@ -98,7 +99,8 @@ if [ "${DRY_RUN}" = "true" ]; then
   log "             agent binary to /usr/local/bin/vaultix-agent, create vaultix"
   log "             user, redeem enroll token at POST /api/agent/enroll, persist"
   log "             credentials in /etc/vaultix/agent.yaml, write systemd unit,"
-  log "             systemctl enable --now vaultix-agent"
+  log "             systemctl enable + restart vaultix-agent (restart interrupts"
+  log "             any job in flight)"
   [ -n "${MANAGER}" ] || die "dry-run: --manager / MANAGER_URL is required"
   [ -n "${TOKEN}" ] || die "dry-run: --token / VAULTIX_ENROLL_TOKEN is required"
   exit 0
@@ -152,9 +154,12 @@ if ! id vaultix >/dev/null 2>&1; then
 fi
 mkdir -p /etc/vaultix /var/lib/vaultix/work
 chown vaultix:vaultix /var/lib/vaultix /var/lib/vaultix/work
-# Self-update support: the agent service user must own its binary to swap
-# it on manager orders (the systemd unit also allowlists this path).
-chown vaultix:vaultix /usr/local/bin/vaultix-agent
+# Root-owned by design: the service runs as root and self-update swaps
+# this file in-process, so vaultix ownership is unnecessary — and it would
+# let a non-root account replace code that root executes. Explicit (not
+# just the install default) so re-runs repair hosts set up by older
+# installers.
+chown root:root /usr/local/bin/vaultix-agent
 
 # --- redeem the enroll token ---------------------------------------------------
 # POST /api/agent/enroll {"token","hostname","os","architecture"} -> 201 {"agent_id","token",...}.
@@ -187,14 +192,17 @@ log "redeemed: agent ${AGENT_ID}"
 # --- persist agent config ------------------------------------------------------
 # State/work paths are pinned under /var/lib/vaultix via the agent's
 # VAULTIX_AGENT_* env overrides (defaults would point at root's home since
-# enrollment runs as root, but the service runs as vaultix).
+# enrollment runs as root).
 VAULTIX_AGENT_STATE_FILE=/var/lib/vaultix/agent-state.json \
 VAULTIX_AGENT_WORK_DIR=/var/lib/vaultix/work \
   vaultix-agent enroll --config /etc/vaultix/agent.yaml \
     --manager "${MANAGER}" --token "${AGENT_CRED}" --agent-id "${AGENT_ID}"
-chown vaultix:vaultix /etc/vaultix/agent.yaml
+# Root-owned by design: the service runs as root and takes its manager URL
+# from this file, so vaultix ownership would let a non-root account point
+# root at a rogue manager. Explicit so re-runs repair older installs.
+chown root:root /etc/vaultix/agent.yaml
 chmod 600 /etc/vaultix/agent.yaml
-log "wrote /etc/vaultix/agent.yaml (mode 600, vaultix-owned)"
+log "wrote /etc/vaultix/agent.yaml (mode 600, root-owned)"
 
 # --- systemd unit (based on deploy/agent/vaultix-agent.service) -----------------
 cat > /etc/systemd/system/vaultix-agent.service <<'EOF'
@@ -244,7 +252,9 @@ EOF
 log "wrote /etc/systemd/system/vaultix-agent.service"
 
 systemctl daemon-reload
-systemctl enable --now vaultix-agent
+systemctl enable vaultix-agent
+log "restarting vaultix-agent to apply the new unit (interrupts any job in flight)..."
+systemctl restart vaultix-agent
 sleep 3
 systemctl is-active --quiet vaultix-agent \
   || die "vaultix-agent is not running — inspect with: journalctl -u vaultix-agent -n 100 --no-pager"
