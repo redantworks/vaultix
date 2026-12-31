@@ -167,13 +167,15 @@ func TestPollDBCredentialIssuedOverTLS(t *testing.T) {
 
 	opts := queued[0].Targets[0].Options
 	require.Contains(t, opts, "db_credential")
+	rawCred, ok := opts["db_credential"].(string)
+	require.True(t, ok, "db_credential must stay a JSON-encoded string")
 	var cred struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
 		Host     string `json:"host"`
 		Port     int    `json:"port"`
 	}
-	require.NoError(t, json.Unmarshal([]byte(opts["db_credential"]), &cred))
+	require.NoError(t, json.Unmarshal([]byte(rawCred), &cred))
 	assert.Equal(t, "vaultix", cred.Username)
 	assert.Equal(t, testDBPassword, cred.Password)
 	assert.Equal(t, "db.internal", cred.Host)
@@ -207,7 +209,9 @@ func TestPollDBCredentialMinimalShapeOmitsEmpties(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, queued, 1)
 	var wire map[string]any
-	require.NoError(t, json.Unmarshal([]byte(queued[0].Targets[0].Options["db_credential"]), &wire))
+	rawMin, ok := queued[0].Targets[0].Options["db_credential"].(string)
+	require.True(t, ok, "db_credential must stay a JSON-encoded string")
+	require.NoError(t, json.Unmarshal([]byte(rawMin), &wire))
 	assert.Equal(t, map[string]any{"username": "u", "password": "p"}, wire)
 }
 
@@ -352,7 +356,9 @@ func TestPollDBCredentialMySQLAndAuditFailure(t *testing.T) {
 		Username string `json:"username"`
 		Port     int    `json:"port"`
 	}
-	require.NoError(t, json.Unmarshal([]byte(queued[0].Targets[0].Options["db_credential"]), &cred))
+	rawMy, ok := queued[0].Targets[0].Options["db_credential"].(string)
+	require.True(t, ok, "db_credential must stay a JSON-encoded string")
+	require.NoError(t, json.Unmarshal([]byte(rawMy), &cred))
 	assert.Equal(t, "backup", cred.Username)
 	assert.Equal(t, 3306, cred.Port)
 	require.Len(t, r.audit.entries, 1)
@@ -375,13 +381,15 @@ func TestPollDBCredentialMSSQLIssuedOverTLSRefusedOverPlaintext(t *testing.T) {
 	require.Len(t, queued, 1)
 	opts := queued[0].Targets[0].Options
 	require.Contains(t, opts, "db_credential")
+	rawMS, ok := opts["db_credential"].(string)
+	require.True(t, ok, "db_credential must stay a JSON-encoded string")
 	var cred struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
 		Host     string `json:"host"`
 		Port     int    `json:"port"`
 	}
-	require.NoError(t, json.Unmarshal([]byte(opts["db_credential"]), &cred))
+	require.NoError(t, json.Unmarshal([]byte(rawMS), &cred))
 	assert.Equal(t, "sa_app", cred.Username)
 	assert.Equal(t, testDBPassword, cred.Password)
 	assert.Equal(t, "mssql.internal", cred.Host)
@@ -398,6 +406,72 @@ func TestPollDBCredentialMSSQLIssuedOverTLSRefusedOverPlaintext(t *testing.T) {
 	require.Empty(t, queued, "refused items must not dispatch")
 	refusedJob(t, r, "job-2", "TLS", "db-ms")
 	require.Len(t, r.audit.entries, 1, "refused issuance audits nothing")
+}
+
+func TestPollTargetIncludeExcludeSentAsArrays(t *testing.T) {
+	r := newProtoRig(t)
+	r.policies.versions["p1@3"].Targets = []domain.BackupPolicyTarget{{
+		ID: "t1", PolicyID: "p1", Type: domain.TargetHostFilesystem, Selector: "/data",
+		Include: []string{"docs/*", "pics/*"},
+		Exclude: []string{"stats/*", "cache.bin"},
+		Options: map[string]string{"symlink": "follow", "include": "stale", "exclude": "stale"},
+	}}
+	r.seedJob(t, "job-1", "ag-1", domain.JobQueued)
+
+	queued, err := r.queue.Poll(context.Background(), "ag-1", 10)
+	require.NoError(t, err)
+	require.Len(t, queued, 1)
+	require.Len(t, queued[0].Targets, 1)
+
+	// Top-level fields are authoritative lists; other options pass through.
+	opts := queued[0].Targets[0].Options
+	require.Contains(t, opts, "include")
+	require.Contains(t, opts, "exclude")
+	assert.Equal(t, []string{"docs/*", "pics/*"}, opts["include"])
+	assert.Equal(t, []string{"stats/*", "cache.bin"}, opts["exclude"])
+	assert.Equal(t, "follow", opts["symlink"])
+
+	// The pinned version is never mutated.
+	pinned := r.policies.versions["p1@3"].Targets[0]
+	assert.Equal(t, map[string]string{"symlink": "follow", "include": "stale", "exclude": "stale"}, pinned.Options)
+	assert.Equal(t, []string{"docs/*", "pics/*"}, pinned.Include)
+	assert.Equal(t, []string{"stats/*", "cache.bin"}, pinned.Exclude)
+
+	// The polled JSON carries both as arrays.
+	raw, err := json.Marshal(queued[0])
+	require.NoError(t, err)
+	var wire struct {
+		Targets []struct {
+			Options map[string]any `json:"options"`
+		} `json:"targets"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &wire))
+	require.Len(t, wire.Targets, 1)
+	assert.Equal(t, []any{"docs/*", "pics/*"}, wire.Targets[0].Options["include"])
+	assert.Equal(t, []any{"stats/*", "cache.bin"}, wire.Targets[0].Options["exclude"])
+	assert.Equal(t, "follow", wire.Targets[0].Options["symlink"])
+}
+
+func TestPollTargetIncludeExcludeAbsentWhenEmpty(t *testing.T) {
+	r := newProtoRig(t)
+	r.policies.versions["p1@3"].Targets = []domain.BackupPolicyTarget{{
+		ID: "t1", PolicyID: "p1", Type: domain.TargetHostFilesystem, Selector: "/data",
+		Options: map[string]string{"symlink": "skip", "include": "stale", "exclude": "stale"},
+	}}
+	r.seedJob(t, "job-1", "ag-1", domain.JobQueued)
+
+	queued, err := r.queue.Poll(context.Background(), "ag-1", 10)
+	require.NoError(t, err)
+	require.Len(t, queued, 1)
+	opts := queued[0].Targets[0].Options
+	assert.NotContains(t, opts, "include", "stale string values must be dropped; the agent rejects non-lists")
+	assert.NotContains(t, opts, "exclude")
+	assert.Equal(t, "skip", opts["symlink"])
+
+	raw, err := json.Marshal(queued[0].Targets[0])
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), `"include"`)
+	assert.NotContains(t, string(raw), `"exclude"`)
 }
 
 func TestParseDBCredentialUnits(t *testing.T) {

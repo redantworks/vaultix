@@ -296,12 +296,12 @@ func (q *agentJobQueue) mapJob(ctx context.Context, j *domain.BackupJob) (agents
 	}
 	targets := make([]agentshttp.JobTarget, 0, len(v.Targets))
 	for _, t := range v.Targets {
-		opts := t.Options
-		if opts == nil {
-			opts = map[string]string{}
+		strOpts := t.Options
+		if strOpts == nil {
+			strOpts = map[string]string{}
 		}
 		if t.Type == domain.TargetPostgres || t.Type == domain.TargetMySQL || t.Type == domain.TargetMSSQL {
-			attached, err := q.dbCredentialOptions(ctx, j, t, opts)
+			attached, err := q.dbCredentialOptions(ctx, j, t, strOpts)
 			if err != nil {
 				// Refuse loudly: fail THIS job with the actionable reason
 				// and drop it from the response so the agent can never
@@ -315,7 +315,24 @@ func (q *agentJobQueue) mapJob(ctx context.Context, j *domain.BackupJob) (agents
 					"reason", err.Error())
 				return agentshttp.QueuedJob{}, false, nil
 			}
-			opts = attached
+			strOpts = attached
+		}
+		// Fresh wire map per target: the pinned version is never mutated.
+		// String-valued include/exclude keys from Options are dropped —
+		// the agent rejects non-list values — and the top-level fields
+		// below are authoritative.
+		opts := make(map[string]any, len(strOpts)+2)
+		for k, v := range strOpts {
+			if k == "include" || k == "exclude" {
+				continue
+			}
+			opts[k] = v
+		}
+		if len(t.Include) > 0 {
+			opts["include"] = append([]string(nil), t.Include...)
+		}
+		if len(t.Exclude) > 0 {
+			opts["exclude"] = append([]string(nil), t.Exclude...)
 		}
 		targets = append(targets, agentshttp.JobTarget{
 			Type: string(t.Type), Selector: t.Selector, Options: opts,

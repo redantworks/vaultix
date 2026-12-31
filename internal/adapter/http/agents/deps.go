@@ -21,11 +21,13 @@ type JobEncryption struct {
 }
 
 // JobTarget is one structured backup target: type, selector, and the
-// method-specific options frozen on the pinned policy version.
+// method-specific options frozen on the pinned policy version. Values are
+// usually strings; include/exclude carry string lists from the pinned
+// target's top-level fields.
 type JobTarget struct {
-	Type     string            `json:"type"`
-	Selector string            `json:"selector"`
-	Options  map[string]string `json:"options"`
+	Type     string         `json:"type"`
+	Selector string         `json:"selector"`
+	Options  map[string]any `json:"options"`
 }
 
 // DestinationCredential is the per-job direct-upload credential issued at
