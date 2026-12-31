@@ -23,7 +23,7 @@ import { validateDestination } from "../types";
 import type { DestinationInput, StorageDestination, TestConnectionResult } from "../types";
 
 function blankDestination(): DestinationInput {
-  return { name: "", endpoint: "", region: "", bucket: "", prefix: "", credential_ref: "", use_path_style: false, default: false };
+  return { name: "", endpoint: "", region: "", bucket: "", prefix: "", credential_ref: "", use_path_style: false, upload_mode: "presigned", default: false };
 }
 
 function DestinationDialog({
@@ -55,6 +55,7 @@ function DestinationDialog({
         prefix: destination.prefix,
         credential_ref: destination.credential_ref,
         use_path_style: destination.use_path_style,
+        upload_mode: destination.upload_mode,
         default: destination.default,
       });
     }
@@ -134,6 +135,24 @@ function DestinationDialog({
             ))}
           </Select>
         </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium">Upload mode</label>
+          <Select value={form.upload_mode} onChange={(e) => patch({ upload_mode: e.target.value as DestinationInput["upload_mode"] })}>
+            <option value="presigned">presigned (default, short-lived URLs)</option>
+            <option value="direct">direct (header auth, hands credentials to agent)</option>
+          </Select>
+        </div>
+        {form.upload_mode === "direct" && (
+          <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">
+            <p className="font-medium text-warning">Direct upload — read before saving</p>
+            <p className="mt-1">
+              The agent receives the destination&apos;s full S3 key pair with every job, so the endpoint
+              must use TLS (https). Use direct only for servers proven to reject presigned PUTs with
+              403 while header auth works — see <code className="font-mono text-xs">docs/RUSTFS.md</code> for
+              the control test.
+            </p>
+          </div>
+        )}
         <div className="flex flex-wrap gap-4">
           <label className="flex items-center gap-2 text-sm">
             <input
