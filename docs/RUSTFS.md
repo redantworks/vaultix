@@ -12,17 +12,20 @@ attach `x-amz-meta-checksum` to every presigned PUT unsigned
 (`SignedHeaders=host`), so strict servers rejected every upload while
 lenient ones (S3Mock, older builds) accepted it. The issue's
 `SignatureDoesNotMatch` evidence came from the invalid `aws s3 presign`
-(GET-only) + PUT control, which fails on every server including AWS.
+(GET-only — not a presigned PUT) + PUT control, which fails on every
+server including AWS.
 Strict enforcement is intentional server hardening — RustFS
 [PR #7425](https://github.com/rustfs/rustfs/pull/7425) (GHSA-g8w9-qw9q-fghr,
 merged 2026-09-07, in the 1.0.0 build) — matching AWS S3, SeaweedFS, and
 versitygw. Current Vaultix signs the checksum header into each PUT grant,
 so presigned mode works on strict servers.
 
-## What breaks
+## What would break on a genuinely affected server
 
-Anything that uploads via a presigned URL (SigV4 **query** authentication)
-against an affected server:
+No server with broken bare query auth is currently known — RustFS 1.0.0
+is NOT one (see record below). If such a server were found, anything
+that uploads via a presigned URL (SigV4 **query** authentication)
+against it would fail:
 
 - Vaultix agent uploads in the default `presigned` upload mode (the manager
   mints short-lived presigned PUT grants; the agent PUTs bytes straight to
@@ -33,11 +36,14 @@ against an affected server:
   (Note: `aws s3 presign` mints GET-only URLs per the AWS CLI reference,
   so it cannot produce the PUT probe — step 2 below uses boto3.)
 
-Header-auth SigV4 (`aws s3 cp`, SDK clients with static credentials) keeps
-working, which is exactly what makes this defect confusing: credentials,
-buckets, and networking are all fine.
+On such a hypothetical server, header-auth SigV4 (`aws s3 cp`, SDK
+clients with static credentials) would keep working, which is exactly
+what would make the defect confusing: credentials, buckets, and
+networking would all be fine.
 
 ## Affected versions
+
+No affected version is currently known.
 
 - **RustFS 1.0.0 is NOT affected**: its query auth verifies (bare
   presigned PUTs return HTTP 200; see record below). Upgrade Vaultix
@@ -94,7 +100,7 @@ Reading the outcome:
 | Step 1 (`s3 cp`) | Step 2 (presigned PUT) | Meaning |
 |---|---|---|
 | succeeds | `HTTP 200` | Query auth works — server not affected. |
-| succeeds | `HTTP 403` + `SignatureDoesNotMatch` | **Affected server.** Even AWS-CLI-minted URLs fail, so no client-side fix (Vaultix included) can help; remediate below. |
+| succeeds | `HTTP 403` + `SignatureDoesNotMatch` | **Bare query auth broken on this server.** No such server is currently known (RustFS 1.0.0 returns `HTTP 200` here — see record below); if you reproduce this with the boto3-minted bare PUT above, no client-side fix (Vaultix included) can help — remediate below. |
 | fails | anything | Inconclusive — fix credentials, bucket, region, or network first, then re-run. |
 
 If step 2 returns `HTTP 200` here but Vaultix uploads fail with
@@ -146,11 +152,15 @@ upgrading — a strict-server 403 becomes a 200 with no config change.
 PUT — not reproducible on RustFS 1.0.0), opt the destination into
 direct upload:
    - Set the destination's `upload_mode` to `direct` (default is
-     `presigned`; per-job credential issuance is the fallback path).
+     `presigned`; sending the destination's full key pair with each job
+     is the fallback path).
    - **Warnings — read before enabling:**
-     - The manager delivers per-job destination credentials to the agent
-       over the agent channel: credential material leaves the manager on
-       every job instead of staying server-side behind short-lived grants.
+     - The manager sends the destination's FULL, long-lived S3 key pair
+       to the agent with every job over the agent channel: anyone who can
+       read a poll response (or compromise the agent host) owns the bucket.
+       The keys stay valid after the job — rotate the destination's keys
+       if exposure is suspected. Prefer keeping keys server-side behind
+       short-lived presigned grants (the default `presigned` mode).
      - Transport must be TLS end to end (agent↔manager and agent↔storage);
        never enable `direct` over plain HTTP outside an isolated lab.
      - Audit implications: uploads authenticate as the destination identity

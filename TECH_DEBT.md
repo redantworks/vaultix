@@ -106,19 +106,28 @@ accepted behavior gap, no fix in this batch. Revisit per item below.
 
 ---
 
-# RustFS presigned-URL workaround (issue #1, 2026-11-20)
+# RustFS presigned-URL workaround (issue #1, 2026-11-20; root cause corrected 2026-12-31)
 
-- Issue: RustFS 1.0.0 rejects ALL SigV4 query-auth presigned PUTs with 403
-  SignatureDoesNotMatch — https://github.com/doko89/vaultix/issues/1.
-  Server-side defect (AWS-CLI-generated URLs fail too); header auth works.
-  Full write-up + control test: `docs/RUSTFS.md`.
+- Issue: vaultix#1 reported presigned-PUT failures against RustFS 1.0.0 —
+  https://github.com/doko89/vaultix/issues/1. Verification (2026-12-31,
+  see `docs/RUSTFS.md` record) shows this was a Vaultix bug, not a RustFS
+  defect: the agent sent `x-amz-meta-checksum` unsigned
+  (`SignedHeaders=host`), which strict SigV4 servers (RustFS 1.0.0, AWS S3)
+  correctly reject with 403 `AccessDenied`. Bare SigV4 presigned PUTs
+  against RustFS 1.0.0 return HTTP 200. No server with broken bare query
+  auth is currently known; the original `SignatureDoesNotMatch` came from
+  the invalid `aws s3 presign` (GET-only — not a presigned PUT) + PUT
+  control, which fails on every server. Full write-up + control test:
+  `docs/RUSTFS.md`.
 - Workaround status: opt-in `upload_mode: direct` on the destination
-  (default stays `presigned`); the manager issues per-job destination
-  credentials to the agent instead of minting presigned grants. Enable
-  only after the control test proves query auth broken — credential
-  material leaves the manager per job, needs TLS end to end, and weakens
-  per-URL audit attribution.
-- Retire when: RustFS ships a query-auth fix AND this repo records a
-  verified-against-fixed-version note (control test step 2 returning
-  HTTP 200 against the fixed build), or when affected versions are
-  desupported — then remove the `direct` path and this entry.
+  (default stays `presigned`); the manager sends the destination's FULL,
+  long-lived S3 key pair to the agent with every job instead of minting
+  short-lived presigned grants. Enable only after the control test proves
+  BARE query auth broken (not reproducible on RustFS 1.0.0) — anyone who
+  can read a poll response (or compromise the agent host) owns the bucket,
+  needs TLS end to end, weakens per-URL audit attribution, and the keys
+  stay valid after the job so rotate them if exposure is suspected.
+- Retire when: the `direct` fallback is deemed unnecessary (no server with
+  broken bare query auth has ever been reproduced — RustFS 1.0.0 already
+  verifies clean, see `docs/RUSTFS.md`) — then remove the `direct` path
+  and this entry.
