@@ -188,7 +188,7 @@ func (r *Runner) runOneJob(ctx context.Context, job PolledJob) {
 	exec := *r.Executor
 	exec.OnTargetComplete = func(done, total int, art *Artifact) {
 		rec.TargetsDone = done
-		rec.BytesRead += uint64(art.BytesRead)
+		rec.BytesRead += uint64(art.BytesRead) //nolint:gosec // byte counts are non-negative
 		_ = r.Store.Upsert(rec)
 		r.reportProgress(ctx, job.ID, JobRunning, rec.BytesRead, rec.BytesUploaded)
 	}
@@ -212,7 +212,7 @@ func (r *Runner) runOneJob(ctx context.Context, job PolledJob) {
 	_ = r.Store.Upsert(rec)
 	up := *r.Uploader
 	up.OnProgress = func(n int64) {
-		rec.BytesUploaded += uint64(n)
+		rec.BytesUploaded += uint64(n) //nolint:gosec // progress deltas are non-negative
 		_ = r.Store.Upsert(rec)
 		r.reportProgress(ctx, job.ID, JobUploading, rec.BytesRead, rec.BytesUploaded)
 	}
@@ -314,7 +314,7 @@ func buildManifest(job PolledJob, arts []*Artifact, uploaded []UploadedObject, r
 	}
 	for _, u := range uploaded {
 		m.Objects = append(m.Objects, ObjectManifest{Key: u.Key, SizeBytes: u.Artifact.SizeBytes, SHA256: u.Artifact.SHA256})
-		m.BytesCompressed += uint64(u.Artifact.BytesCompressed)
+		m.BytesCompressed += uint64(u.Artifact.BytesCompressed) //nolint:gosec // byte counts are non-negative
 	}
 	_ = arts
 	return m

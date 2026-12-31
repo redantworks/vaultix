@@ -73,7 +73,7 @@ func (h *handler) oidcStart(w http.ResponseWriter, r *http.Request) {
 		writeServiceError(w, err)
 		return
 	}
-	http.Redirect(w, r, start.AuthURL, http.StatusFound)
+	http.Redirect(w, r, start.AuthURL, http.StatusFound) //nolint:gosec // AuthURL host comes from the stored provider config/discovery, not user input
 }
 
 func (h *handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
@@ -558,6 +558,7 @@ func (h *handler) getLocalLogin(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) setSessionCookie(w http.ResponseWriter, r *http.Request, token string, expires time.Time) {
 	secure := h.cookie.secureFor(r)
+	//nolint:gosec // Secure is resolved per request from SecureMode (auto follows TLS); HttpOnly and SameSite are set.
 	http.SetCookie(w, &http.Cookie{
 		Name: h.cookie.Name, Value: token, Path: h.cookie.Path,
 		Domain: h.cookie.Domain, Expires: expires, HttpOnly: true,
@@ -571,6 +572,7 @@ func (h *handler) setSessionCookie(w http.ResponseWriter, r *http.Request, token
 }
 
 func (h *handler) clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+	//nolint:gosec // Secure is resolved per request from SecureMode (auto follows TLS); HttpOnly and SameSite are set.
 	http.SetCookie(w, &http.Cookie{
 		Name: h.cookie.Name, Value: "", Path: h.cookie.Path,
 		Domain: h.cookie.Domain, MaxAge: -1, HttpOnly: true,

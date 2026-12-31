@@ -861,8 +861,12 @@ func TestAgentPolicies(t *testing.T) {
 }
 
 func TestHashTokenStable(t *testing.T) {
-	if HashToken("abc") != HashToken("abc") || HashToken("abc") == "abc" {
-		t.Fatal("hash must be stable and opaque")
+	first, second := HashToken("abc"), HashToken("abc")
+	if first != second {
+		t.Fatal("hash must be stable")
+	}
+	if first == "abc" {
+		t.Fatal("hash must be opaque")
 	}
 	if HashToken("abc") == HashToken("abd") {
 		t.Fatal("hash collision on distinct inputs")

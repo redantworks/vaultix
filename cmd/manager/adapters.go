@@ -416,7 +416,7 @@ const dbCredentialAuditAction = domain.AuditAction("db_credential_issue")
 
 // dbCredentialRefusedCode stamps jobs refused at poll time because their
 // database credential could not be issued.
-const dbCredentialRefusedCode = "credential_refused"
+const dbCredentialRefusedCode = "credential_refused" //nolint:gosec // error code, not a credential
 
 // filterRefusedCode stamps jobs refused at poll time because their pinned
 // targets carry include/exclude patterns the agent cannot filter.
@@ -453,7 +453,7 @@ func agentSupportsFilters(capabilities []string) bool {
 
 // dbCredentialOptionKey is the target-options key carrying the issued
 // credential object on the poll wire shape.
-const dbCredentialOptionKey = "db_credential"
+const dbCredentialOptionKey = "db_credential" //nolint:gosec // wire field name, not a credential
 
 // dbCredential is the short-lived, job-scoped database credential attached
 // to a poll target's options as the "db_credential" value (a JSON object).
@@ -490,6 +490,7 @@ func (q *agentJobQueue) dbCredentialOptions(ctx context.Context, j *domain.Backu
 	if err != nil {
 		return nil, err
 	}
+	//nolint:gosec // by design: mint the short-lived credential for TLS-gated delivery to the authorized agent.
 	raw, err := json.Marshal(cred)
 	if err != nil {
 		return nil, fmt.Errorf("jobproto: job %s: encode database credential: %v", j.ID, err)

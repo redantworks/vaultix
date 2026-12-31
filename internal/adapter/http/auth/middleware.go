@@ -89,7 +89,7 @@ func NewGate(auth AuthService, cookieName string) *Gate {
 		cookieName = "vaultix_session"
 	}
 	return &Gate{auth: auth, cookieName: cookieName, clear: func(w http.ResponseWriter, _ *http.Request) {
-		http.SetCookie(w, &http.Cookie{Name: cookieName, MaxAge: -1, Path: "/"})
+		http.SetCookie(w, &http.Cookie{Name: cookieName, MaxAge: -1, Path: "/"}) //nolint:gosec // clearing cookie carries no value; nothing to protect
 	}}
 }
 
@@ -258,6 +258,7 @@ func actorID(r *http.Request) string {
 
 func clearCookie(cookie CookieConfig) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
+		//nolint:gosec // Secure is resolved per request from SecureMode (auto follows TLS); HttpOnly and SameSite are set.
 		http.SetCookie(w, &http.Cookie{
 			Name: cookie.Name, Value: "", Path: cookie.Path,
 			Domain: cookie.Domain, MaxAge: -1, HttpOnly: true,

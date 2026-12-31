@@ -9,7 +9,7 @@ import (
 
 func TestConfigRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "vaultix", "cli.yaml")
-	want := fileConfig{ManagerURL: "https://manager.example:8443", APIKey: "vxk_test_key_123"}
+	want := fileConfig{ManagerURL: "https://manager.example:8443", APIKey: "vxk_test_key_123"} //nolint:gosec // dummy key for the round-trip test
 	if err := saveFileConfig(path, want); err != nil {
 		t.Fatalf("save: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestConfigEnvPartialOverride(t *testing.T) {
 
 func TestConfigValuesWithQuotesRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cli.yaml")
-	want := fileConfig{ManagerURL: `https://m:8443/"quoted"`, APIKey: `vxk_\with"both`}
+	want := fileConfig{ManagerURL: `https://m:8443/"quoted"`, APIKey: `vxk_\with"both`} //nolint:gosec // dummy key exercising quoting
 	if err := saveFileConfig(path, want); err != nil {
 		t.Fatalf("save: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestConfigValuesWithQuotesRoundTrip(t *testing.T) {
 
 func TestConfigRejectsControlCharacters(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cli.yaml")
-	err := saveFileConfig(path, fileConfig{ManagerURL: "https://m:8443", APIKey: "vxk_bad\nkey"})
+	err := saveFileConfig(path, fileConfig{ManagerURL: "https://m:8443", APIKey: "vxk_bad\nkey"}) //nolint:gosec // dummy key exercising control-character rejection
 	if err == nil || !strings.Contains(err.Error(), "control character") {
 		t.Fatalf("expected control-character error, got %v", err)
 	}

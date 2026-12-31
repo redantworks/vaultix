@@ -307,7 +307,7 @@ func (c *Client) getObjectRange(ctx context.Context, key string, offset, length 
 // single-PUT uploads carry, so later HEAD verification is identical.
 func (c *Client) stampObjectChecksum(ctx context.Context, key string, size uint64, wholeHex string) error {
 	value := "sha256:" + strings.ToLower(strings.TrimSpace(wholeHex))
-	if size <= uint64(stampCopyThresholdBytes) {
+	if size <= uint64(stampCopyThresholdBytes) { //nolint:gosec // threshold stays positive (5GiB; tests only lower it)
 		return c.copyObjectWithChecksum(ctx, key, value)
 	}
 	return c.multipartCopyWithChecksum(ctx, key, size, value)
@@ -350,17 +350,17 @@ func (c *Client) multipartCopyWithChecksum(ctx context.Context, key string, size
 		return err
 	}
 	partSize := stampCopyPartSize
-	if need := (int64(size) + 9999) / 10000; need > partSize {
+	if need := (int64(size) + 9999) / 10000; need > partSize { //nolint:gosec // S3 caps objects at 5TiB
 		partSize = need
 	}
-	if partSize < minCopyPartSize && int64(size) > minCopyPartSize {
+	if partSize < minCopyPartSize && int64(size) > minCopyPartSize { //nolint:gosec // S3 caps objects at 5TiB
 		partSize = minCopyPartSize
 	}
-	nparts := int((int64(size) + partSize - 1) / partSize)
+	nparts := int((int64(size) + partSize - 1) / partSize) //nolint:gosec // S3 caps objects at 5TiB
 	entries := make([]completePartEntry, 0, nparts)
 	for i := 0; i < nparts; i++ {
 		start := int64(i) * partSize
-		end := min(start+partSize, int64(size)) - 1
+		end := min(start+partSize, int64(size)) - 1 //nolint:gosec // S3 caps objects at 5TiB
 		etag, err := c.uploadPartCopy(ctx, key, uploadID, i+1, start, end)
 		if err != nil {
 			return fail(fmt.Errorf("s3: stamp checksum: copy part %d: %w", i+1, err))

@@ -45,7 +45,7 @@ func (f *fakeRepo) CreateUser(_ context.Context, u *domain.User) error {
 	f.seq++
 	u.ID = "u1"
 	if f.seq > 1 {
-		u.ID = "u" + string(rune('0'+f.seq))
+		u.ID = "u" + string(rune('0'+f.seq)) //nolint:gosec // test fake: sequence stays tiny
 	}
 	cp := *u
 	f.users[u.ID] = &cp

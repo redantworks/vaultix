@@ -391,6 +391,7 @@ func ExtractTarSelective(r io.Reader, destDir string, allowOverwrite bool, maxTo
 			hits := matchRestoreWants(hdr.Name, wants)
 			if len(hits) == 0 {
 				// Skip unselected content; nothing is materialized.
+				//nolint:gosec // tar is sequential: skipped entries must be drained to reach selected ones; Discard writes nothing.
 				_, _ = io.Copy(io.Discard, tr)
 				continue
 			}
@@ -407,7 +408,7 @@ func ExtractTarSelective(r io.Reader, destDir string, allowOverwrite bool, maxTo
 			if err := os.MkdirAll(target, 0o755); err != nil {
 				return nil, fmt.Errorf("extract: create dir %s: %w", hdr.Name, err)
 			}
-		case tar.TypeReg, tar.TypeRegA:
+		case tar.TypeReg, tar.TypeRegA: //nolint:staticcheck // TypeRegA ('A') differs from TypeReg ('0'); keep reading pre-POSIX tars
 			if err := checkOverwrite(target, allowOverwrite); err != nil {
 				return nil, err
 			}
@@ -430,7 +431,7 @@ func ExtractTarSelective(r io.Reader, destDir string, allowOverwrite bool, maxTo
 			if filepath.IsAbs(linkTarget) {
 				return nil, fmt.Errorf("extract: symlink %q points to absolute path (refused)", hdr.Name)
 			}
-			resolved := filepath.Join(filepath.Dir(target), linkTarget)
+			resolved := filepath.Join(filepath.Dir(target), linkTarget) //nolint:gosec // validated against destDir by safeJoin below
 			if _, err := safeJoin(destDir, mustRel(destDir, resolved)); err != nil {
 				return nil, fmt.Errorf("extract: symlink %q escapes destination (refused)", hdr.Name)
 			}

@@ -187,7 +187,7 @@ func TestClient401HintsLogin(t *testing.T) {
 func TestClientDebugRedactsSecrets(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Even a hostile body echoing the key must never reach --debug.
-		_, _ = w.Write([]byte(`{"echo":"` + r.Header.Get("Authorization") + `"}`))
+		_, _ = w.Write([]byte(`{"echo":"` + r.Header.Get("Authorization") + `"}`)) //nolint:gosec // hostile-echo fixture: the test asserts --debug redacts it
 	}))
 	defer srv.Close()
 

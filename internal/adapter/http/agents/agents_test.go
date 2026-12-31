@@ -685,7 +685,7 @@ func TestReportValidation(t *testing.T) {
 func TestEnroll(t *testing.T) {
 	r, _, _, _ := testRouter()
 	enroll := r.find("POST", "/api/agent/enroll")
-	for name, body := range map[string]string{
+	for name, body := range map[string]string{ //nolint:gosec // enrollment-validation fixtures
 		"empty":    "",
 		"no token": `{"hostname":"vm"}`,
 		"no host":  `{"token":"enroll-plaintext"}`,

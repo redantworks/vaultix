@@ -119,7 +119,7 @@ func TestOIDCInputToAuth(t *testing.T) {
 
 // ---------- DB credential issuance (F2) ----------
 
-const testDBPassword = "s3cr3t-db-pw"
+const testDBPassword = "s3cr3t-db-pw" //nolint:gosec // dummy credential for issuance tests
 
 // sealDBSecret stores a database secret profile sealed with the rig's box.
 func sealDBSecret(t *testing.T, r *protoRig, id, payload string) {

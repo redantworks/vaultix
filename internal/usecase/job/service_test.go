@@ -438,7 +438,7 @@ func TestTransitionStampsTimestamps(t *testing.T) {
 	require.NotNil(t, got.StartedAt)
 
 	h.clock.now = h.clock.now.Add(time.Hour)
-	got, err = h.svc.Transition(ctx, "j1", domain.JobUploading)
+	_, err = h.svc.Transition(ctx, "j1", domain.JobUploading)
 	require.NoError(t, err)
 	require.NoError(t, func() error { _, err := h.svc.Transition(ctx, "j1", domain.JobVerifying); return err }())
 	got, err = h.svc.Transition(ctx, "j1", domain.JobSucceeded)

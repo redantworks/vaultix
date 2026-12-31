@@ -221,7 +221,7 @@ func TestManualOverrideSkipsNetwork(t *testing.T) {
 	c := New(WithHTTPClient(&http.Client{
 		Transport: roundTripFail(t, "no network expected with full overrides"),
 	}))
-	p := &domain.OIDCProvider{
+	p := &domain.OIDCProvider{ //nolint:gosec // example IdP fixture
 		ID: "p", Name: "manual", Issuer: "https://idp.example", ClientID: "c",
 		AuthURL: "https://idp.example/auth", TokenURL: "https://idp.example/token",
 		JWKSURL: "https://idp.example/jwks", EndSession: "https://idp.example/logout",

@@ -49,12 +49,13 @@ func newECIdP(t *testing.T, curve elliptic.Curve, alg, crv string) *ecIdP {
 	mux.HandleFunc("/jwks", func(w http.ResponseWriter, _ *http.Request) {
 		pub := f.key.Public().(*ecdsa.PublicKey)
 		byteLen := (pub.Curve.Params().BitSize + 7) / 8
-		x := pub.X.Bytes()
-		y := pub.Y.Bytes()
-		xb := make([]byte, byteLen)
-		yb := make([]byte, byteLen)
-		copy(xb[byteLen-len(x):], x)
-		copy(yb[byteLen-len(y):], y)
+		enc, err := pub.Bytes() // 0x04 || X || Y, each coordinate byteLen bytes
+		if err != nil {
+			http.Error(w, "bad key", http.StatusInternalServerError)
+			return
+		}
+		xb := enc[1 : 1+byteLen]
+		yb := enc[1+byteLen:]
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"keys": []any{map[string]any{
 				"kty": "EC", "kid": "ec1", "alg": f.alg, "crv": f.crv,
@@ -92,8 +93,8 @@ func newECIdP(t *testing.T, curve elliptic.Curve, alg, crv string) *ecIdP {
 		if len(sb) > 0 && sb[0]&0x80 != 0 {
 			sb = append([]byte{0}, sb...)
 		}
-		inner := append(append([]byte{0x02, byte(len(rb))}, rb...), append([]byte{0x02, byte(len(sb))}, sb...)...)
-		sig := append([]byte{0x30, byte(len(inner))}, inner...)
+		inner := append(append([]byte{0x02, byte(len(rb))}, rb...), append([]byte{0x02, byte(len(sb))}, sb...)...) //nolint:gosec // ECDSA coordinates are at most 49 bytes
+		sig := append([]byte{0x30, byte(len(inner))}, inner...) //nolint:gosec // ECDSA signature blob is far below 256 bytes
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"access_token": "at", "token_type": "Bearer",
 			"id_token": header + "." + payload + "." + base64.RawURLEncoding.EncodeToString(sig),
@@ -279,7 +280,7 @@ func TestDiscoveryFailures(t *testing.T) {
 	ctx := ctxForTest(t)
 	// Issuer mismatch.
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		_ = json.NewEncoder(w).Encode(map[string]any{ //nolint:gosec // fake IdP discovery doc, not credentials
 			"issuer": "https://other.example", "authorization_endpoint": "http://x/a",
 			"token_endpoint": "http://x/t", "jwks_uri": "http://x/j",
 		})

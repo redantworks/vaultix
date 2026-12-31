@@ -25,7 +25,7 @@ func testDirective(t *testing.T, payload []byte) *UpdateDirective {
 func writeFakeExe(t *testing.T, dir, name, content string) string {
 	t.Helper()
 	path := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o755))
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o755)) //nolint:gosec // fake binary fixture must be executable
 	return path
 }
 

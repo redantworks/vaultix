@@ -167,7 +167,7 @@ func (c *Client) verifyContent(ctx context.Context, key string, size uint64, wan
 	var offset uint64
 	for offset < size {
 		n := verifyContentChunkBytes
-		if remaining := int64(size - offset); remaining < n {
+		if remaining := int64(size - offset); remaining < n { //nolint:gosec // offset <= size; S3 caps objects at 5TiB
 			n = remaining
 		}
 		chunk, err := c.getObjectRange(ctx, key, int64(offset), n)

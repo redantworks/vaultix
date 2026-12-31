@@ -50,7 +50,7 @@ func writeSelfSignedCert(t *testing.T) (certFile, keyFile string, pool *x509.Cer
 	dir := t.TempDir()
 	certFile = filepath.Join(dir, "test.crt")
 	keyFile = filepath.Join(dir, "test.key")
-	require.NoError(t, os.WriteFile(certFile, certPEM, 0o644))
+	require.NoError(t, os.WriteFile(certFile, certPEM, 0o644)) //nolint:gosec // test cert under TempDir; the key stays 0600
 	require.NoError(t, os.WriteFile(keyFile, keyPEM, 0o600))
 	pool = x509.NewCertPool()
 	require.True(t, pool.AppendCertsFromPEM(certPEM))

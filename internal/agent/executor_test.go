@@ -26,9 +26,9 @@ func TestDispatchMatrix(t *testing.T) {
 	fakeSQLCmd(t, nil) // mssql row: writes a fake .bak at the TO DISK path
 
 	fsRoot := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(fsRoot, "a.txt"), []byte("filedata"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(fsRoot, "a.txt"), []byte("filedata"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	volDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(volDir, "v.bin"), []byte("voldata"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(volDir, "v.bin"), []byte("voldata"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	exec := testExecutor(t)
 	exec.VolumeResolver = stubVolumeResolver{vol: DiscoveredVolume{Name: "vol1", Driver: "local", Mountpoint: volDir}}
@@ -81,7 +81,7 @@ func TestDispatchMatrix(t *testing.T) {
 
 func TestDispatchFallsBackToJobKind(t *testing.T) {
 	fsRoot := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(fsRoot, "a.txt"), []byte("x"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(fsRoot, "a.txt"), []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	exec := testExecutor(t)
 	job := PolledJob{ID: "j-kind", Kind: "filesystem",
 		Targets: []Target{{Selector: fsRoot}}} // legacy: no type
@@ -110,7 +110,7 @@ func TestEncryptedJobRequiresKey(t *testing.T) {
 
 func TestExecuteJobEncryptedArtifact(t *testing.T) {
 	fsRoot := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(fsRoot, "a.txt"), []byte("secret-data"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(fsRoot, "a.txt"), []byte("secret-data"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	exec := testExecutor(t)
 	key := testKeyB64(t)
 	job := PolledJob{ID: "j-enc", Kind: "filesystem",

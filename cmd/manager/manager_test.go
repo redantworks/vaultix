@@ -60,6 +60,7 @@ func TestConfigFile(t *testing.T) {
 	resetViper(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "manager.yaml")
+	//nolint:gosec // dummy config fixture under TempDir.
 	require.NoError(t, os.WriteFile(path, []byte(`
 addr: ":7070"
 database_url: postgres://u:p@localhost:5432/v?sslmode=disable
@@ -98,7 +99,7 @@ func TestConfigMissingExplicitFileErrors(t *testing.T) {
 }
 
 func TestConfigRedacted(t *testing.T) {
-	cfg := Config{
+	cfg := Config{ //nolint:gosec // dummy secrets for the redaction test
 		DatabaseURL: "postgres://vaultix:s3cr3t-pw@db:5432/v?sslmode=disable",
 		S3:          S3Config{SecretKey: "minio-secret"},
 		SMTP:        SMTPConfig{Password: "mail-pw"},
@@ -151,7 +152,6 @@ type fakeDB struct {
 	stmts   []string
 	// failOn makes Exec fail when the statement contains the substring.
 	failOn string
-	inTx   bool
 }
 
 func newFakeDB() *fakeDB { return &fakeDB{applied: map[int64]bool{}} }
@@ -224,14 +224,14 @@ func (t *fakeTx) Rollback(context.Context) error { t.done = true; return nil }
 func writeMigration(t *testing.T, dir, name, up, down string) {
 	t.Helper()
 	content := "-- test migration\n\n-- +goose Up\n" + up + "\n-- +goose Down\n" + down + "\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644)) //nolint:gosec // test migration fixture under TempDir
 }
 
 func TestRunnerUpDownStatus(t *testing.T) {
 	dir := t.TempDir()
 	writeMigration(t, dir, "00001_a.sql", "CREATE TABLE a (id INT);", "DROP TABLE a;")
 	writeMigration(t, dir, "00002_b.sql", "CREATE TABLE b (id INT);", "DROP TABLE b;")
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "README.md"), []byte("ignored"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "README.md"), []byte("ignored"), 0o644)) //nolint:gosec // test migration fixture under TempDir
 
 	ctx := context.Background()
 	db := newFakeDB()

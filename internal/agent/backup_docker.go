@@ -25,7 +25,7 @@ func ParseDockerVolumeOptions(opts map[string]any) (DockerVolumeOptions, error) 
 	if err != nil {
 		return DockerVolumeOptions{}, err
 	}
-	return DockerVolumeOptions{Include: fsOpts.Include, Exclude: fsOpts.Exclude, Symlink: fsOpts.Symlink}, nil
+	return DockerVolumeOptions(fsOpts), nil
 }
 
 // volumeMetadata is stored as the first archive entry (vaultix-volume.json)
@@ -111,7 +111,7 @@ func writeDockerTar(ctx context.Context, tw *tar.Writer, volumeName string, opts
 	if _, err := tw.Write(meta); err != nil {
 		return 0, fmt.Errorf("agent: docker backup: write metadata: %w", err)
 	}
-	fsOpts := FilesystemOptions{Include: opts.Include, Exclude: opts.Exclude, Symlink: opts.Symlink}
+	fsOpts := FilesystemOptions(opts)
 	var st fsStats
 	info, err := os.Lstat(vol.Mountpoint)
 	if err != nil {

@@ -14,6 +14,6 @@ func diskUsage(path string) (total, free uint64, err error) {
 	if err := unix.Statfs(path, &st); err != nil {
 		return 0, 0, fmt.Errorf("agent: statfs %s: %w", path, err)
 	}
-	bsize := uint64(st.Bsize)
+	bsize := uint64(st.Bsize) //nolint:gosec // kernel block size is non-negative
 	return st.Blocks * bsize, st.Bfree * bsize, nil
 }
