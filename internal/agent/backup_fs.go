@@ -21,11 +21,13 @@ const (
 // FilesystemOptions configures a host_filesystem target backup.
 //
 // Include/Exclude are glob patterns matched against the path relative to
-// the selector root ("stats/*", "data/nested/a.db"), plus the bare base
-// name at any depth ("cache.bin"). A bare "*" never crosses "/"; a "**"
-// segment crosses any number of directories ("data/**" is the whole
-// subtree, "**/*.log" matches at any depth). Empty include means
-// everything; exclude wins over include.
+// the selector root. Patterns containing "/" are anchored to the root
+// ("stats/*" is "<root>/stats" only); bare names match the base name at
+// any depth ("cache.bin"). A bare "*" never crosses "/"; a "**" segment
+// crosses any number of directories ("data/**" is the whole subtree,
+// "**/*.log" matches at any depth). Empty include means everything;
+// exclude wins over include. Including a directory keeps its whole
+// subtree.
 type FilesystemOptions struct {
 	Include []string
 	Exclude []string
@@ -33,7 +35,8 @@ type FilesystemOptions struct {
 }
 
 // ParseFilesystemOptions decodes target options. Unknown keys are ignored;
-// unknown symlink values are rejected.
+// unknown symlink values are rejected. Patterns are normalized (see
+// normalizeGlobs) so a trailing slash can never silently match nothing.
 func ParseFilesystemOptions(opts map[string]any) (FilesystemOptions, error) {
 	var out FilesystemOptions
 	var err error
@@ -43,6 +46,8 @@ func ParseFilesystemOptions(opts map[string]any) (FilesystemOptions, error) {
 	if out.Exclude, err = stringList(opts, "exclude"); err != nil {
 		return out, err
 	}
+	out.Include = normalizeGlobs(out.Include)
+	out.Exclude = normalizeGlobs(out.Exclude)
 	out.Symlink = SymlinkPreserve
 	if raw, ok := opts["symlink"]; ok {
 		s, ok := raw.(string)
@@ -77,6 +82,25 @@ func stringList(opts map[string]any, key string) ([]string, error) {
 		out = append(out, s)
 	}
 	return out, nil
+}
+
+// normalizeGlobs trims whitespace and slashes from each pattern and drops
+// empties. Policy validation already rejects leading/trailing slashes, so
+// this is defense in depth for older pinned versions and direct callers:
+// "stats/" excludes the stats subtree instead of silently matching
+// nothing. Blanks are dropped rather than kept as match-nothing patterns,
+// so a stray blank can never narrow a backup down to an empty success.
+func normalizeGlobs(pats []string) []string {
+	if len(pats) == 0 {
+		return pats
+	}
+	out := make([]string, 0, len(pats))
+	for _, p := range pats {
+		if n := strings.Trim(strings.TrimSpace(p), "/"); n != "" {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // fsStats accumulates backup counters.
@@ -247,8 +271,9 @@ func addSymlinkEntry(tw *tar.Writer, path string, fi fs.FileInfo, arcName, polic
 }
 
 // matchGlobs reports whether matchName (the selector-relative path)
-// passes include/exclude filtering. Patterns match the relative path and
-// the base name; exclude wins over include.
+// passes include/exclude filtering. Patterns containing "/" match the
+// relative path; bare patterns match the base name at any depth; exclude
+// wins over include. Including a directory keeps its whole subtree.
 func matchGlobs(matchName string, isDir bool, include, exclude []string) bool {
 	for _, pat := range exclude {
 		if globMatch(pat, matchName, isDir) {
@@ -268,22 +293,67 @@ func matchGlobs(matchName string, isDir bool, include, exclude []string) bool {
 			return true
 		}
 	}
+	// Including a directory covers its contents.
+	for _, pat := range include {
+		if includeCovers(pat, matchName) {
+			return true
+		}
+	}
 	return false
 }
 
+// globMatch reports whether pat matches one path. Patterns with "/" are
+// anchored to the selector root ("stats/*" matches "<root>/stats/..."
+// only, never "<root>/sub/stats"); bare patterns match the base name at
+// any depth. A directory also matches a trailing-"/*" (or "/**") pattern
+// whose prefix matches it, so excluding "stats/*" prunes the "stats"
+// directory itself instead of leaving an empty shell. A plain file
+// pattern never prunes a directory: "config/x" excludes one file, and
+// "**/x" excludes files named "x" without pruning every directory.
 func globMatch(pat, matchName string, isDir bool) bool {
-	for _, cand := range []string{matchName, filepath.Base(matchName)} {
-		if matchPattern(pat, cand) {
-			return true
-		}
-		// "dir/*" style patterns also match the dir itself.
-		if isDir {
-			if matchPattern(pat, cand+"/x") {
+	if directMatch(pat, matchName) {
+		return true
+	}
+	if !isDir {
+		return false
+	}
+	for _, suffix := range []string{"/**", "/*"} {
+		if strings.HasSuffix(pat, suffix) {
+			if prefix := strings.TrimSuffix(pat, suffix); prefix != "" && matchPattern(prefix, matchName) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// directMatch matches pat against one path without the directory probe:
+// anchored patterns against the relative path, bare patterns against the
+// base name.
+func directMatch(pat, matchName string) bool {
+	if strings.Contains(pat, "/") {
+		return matchPattern(pat, matchName)
+	}
+	return matchPattern(pat, filepath.Base(matchName))
+}
+
+// includeCovers reports whether an ancestor directory of matchName
+// directly matches pat, in which case the include covers matchName:
+// including a directory keeps everything under it. Only direct matches
+// count — never the trailing-"/*" probe — so a precise file include such
+// as "data/*/db/*.sql" keeps only the matching files, not every sibling
+// under an intermediate directory.
+func includeCovers(pat, matchName string) bool {
+	for dir := matchName; ; {
+		idx := strings.LastIndex(dir, "/")
+		if idx < 0 {
+			return false
+		}
+		dir = dir[:idx]
+		if directMatch(pat, dir) {
+			return true
+		}
+	}
 }
 
 // matchPattern matches pat against a slash-separated path. A "**" segment
@@ -320,31 +390,36 @@ func matchSegments(pat, s []string) bool {
 	return matchSegments(pat[1:], s[1:])
 }
 
-// maybeBelow reports whether pattern pat might match something under dir
-// (a selector-relative directory). It treats the pattern's literal prefix
-// (up to the first meta char) as a path hint: if dir is that hint or an
-// ancestor of it, descend. Patterns without "/" match base names at any
-// depth, so they always descend; "**" spans directories, so anything at
-// or under its prefix descends too.
+// maybeBelow reports whether pattern pat might match something strictly
+// under dir (a selector-relative directory). Bare patterns match base
+// names at any depth, so they always descend; every other pattern is
+// matched segment by segment against dir, so a wildcard before the last
+// segment ("data/*/db/*.sql", "app*/config") still descends into the
+// directories it needs.
 func maybeBelow(pat, dir string) bool {
 	if !strings.Contains(pat, "/") {
 		return true
 	}
-	if idx := strings.Index(pat, "**"); idx >= 0 {
-		prefix := strings.TrimSuffix(pat[:idx], "/")
-		if prefix == "" || strings.ContainsAny(prefix, "*?[\\") {
-			return true
-		}
-		return dir == prefix || strings.HasPrefix(prefix, dir+"/") || strings.HasPrefix(dir, prefix+"/")
+	return matchBelow(strings.Split(pat, "/"), strings.Split(dir, "/"))
+}
+
+// matchBelow reports whether pattern segments pat can match dir plus at
+// least one more segment — some path strictly under dir. A "**" segment
+// matches zero or more segments; any other segment must match the dir
+// segment in its position. Segments below dir are still unfixed, so any
+// remaining pattern (literal or wildcard) is satisfiable there.
+func matchBelow(pat, dir []string) bool {
+	if len(dir) == 0 {
+		return len(pat) > 0
 	}
-	meta := strings.IndexAny(pat, "*?[\\")
-	literal := pat
-	if meta >= 0 {
-		literal = pat[:meta]
+	if len(pat) == 0 {
+		return false
 	}
-	literal = strings.TrimSuffix(literal, "/")
-	if literal == "" {
-		return true
+	if pat[0] == "**" {
+		return matchBelow(pat[1:], dir) || matchBelow(pat, dir[1:])
 	}
-	return dir == literal || strings.HasPrefix(literal, dir+"/")
+	if ok, _ := filepath.Match(pat[0], dir[0]); !ok {
+		return false
+	}
+	return matchBelow(pat[1:], dir[1:])
 }

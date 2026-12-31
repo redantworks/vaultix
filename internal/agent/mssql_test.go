@@ -75,10 +75,10 @@ func TestProbeSQLCmdFailingBinary(t *testing.T) {
 }
 
 func TestDetectCapabilitiesMatrix(t *testing.T) {
-	assert.Nil(t, detectCapabilities(false, false))
-	assert.Equal(t, []string{"docker"}, detectCapabilities(true, false))
-	assert.Equal(t, []string{"mssql"}, detectCapabilities(false, true))
-	assert.Equal(t, []string{"docker", "mssql"}, detectCapabilities(true, true))
+	assert.Equal(t, []string{"relative-globs"}, detectCapabilities(false, false))
+	assert.Equal(t, []string{"relative-globs", "docker"}, detectCapabilities(true, false))
+	assert.Equal(t, []string{"relative-globs", "mssql"}, detectCapabilities(false, true))
+	assert.Equal(t, []string{"relative-globs", "docker", "mssql"}, detectCapabilities(true, true))
 }
 
 func TestHeartbeatSendsCapabilities(t *testing.T) {

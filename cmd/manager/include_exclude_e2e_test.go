@@ -121,6 +121,20 @@ func TestPollFilesystemIncludeExcludeEndToEnd(t *testing.T) {
 	}
 }
 
+// TestFilterCapabilityMatchesAgent guards the spelling shared between the
+// manager gate and the agent advertisement: a drift would either strand
+// filtered jobs or dispatch them to agents that back up the wrong set.
+func TestFilterCapabilityMatchesAgent(t *testing.T) {
+	assert.Equal(t, agentpkg.CapabilityRelativeGlobs, filterCapability)
+	assert.True(t, agentSupportsFilters([]string{agentpkg.CapabilityRelativeGlobs}))
+	assert.False(t, agentSupportsFilters(nil), "unknown capabilities must fail closed")
+	assert.False(t, agentSupportsFilters([]string{"docker", "mssql"}))
+	assert.True(t, versionUsesFilters([]domain.BackupPolicyTarget{{Include: []string{"a"}}}))
+	assert.True(t, versionUsesFilters([]domain.BackupPolicyTarget{{Exclude: []string{"b"}}}))
+	assert.False(t, versionUsesFilters([]domain.BackupPolicyTarget{{}}))
+	assert.False(t, versionUsesFilters(nil))
+}
+
 // writeFilterTestTree builds the shared fixture: top-level files, a stats
 // subtree with a nested level, a docs subtree, and a sub dir holding both a
 // kept file and a bare-name-excluded one.

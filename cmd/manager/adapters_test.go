@@ -474,6 +474,76 @@ func TestPollTargetIncludeExcludeAbsentWhenEmpty(t *testing.T) {
 	assert.NotContains(t, string(raw), `"exclude"`)
 }
 
+func TestPollFilteredJobRefusedForOldAgent(t *testing.T) {
+	cases := []struct {
+		name    string
+		include []string
+		exclude []string
+	}{
+		{"exclude only", nil, []string{"stats/*"}},
+		{"include only", []string{"docs/*"}, nil},
+		{"both", []string{"docs/*"}, []string{"stats/*"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newProtoRig(t)
+			r.policies.versions["p1@3"].Targets = []domain.BackupPolicyTarget{{
+				ID: "t1", PolicyID: "p1", Type: domain.TargetHostFilesystem, Selector: "/data",
+				Include: tc.include, Exclude: tc.exclude,
+			}}
+			// ag-2 is the legacy agent: no advertised capabilities.
+			r.seedJob(t, "job-1", "ag-2", domain.JobQueued)
+
+			queued, err := r.queue.Poll(context.Background(), "ag-2", 10)
+			require.NoError(t, err)
+			require.Empty(t, queued, "filtered jobs must not dispatch to agents without relative-match support")
+
+			stored, err := r.jobs.GetJob(context.Background(), "job-1")
+			require.NoError(t, err)
+			require.Equal(t, domain.JobFailed, stored.State, "refused poll items must fail, never dispatch")
+			require.Equal(t, filterRefusedCode, stored.ErrorCode)
+			require.Contains(t, stored.ErrorMessage, "upgrade the agent")
+			require.Contains(t, stored.ErrorMessage, "job-1")
+		})
+	}
+}
+
+func TestPollUnfilteredJobDispatchedToOldAgent(t *testing.T) {
+	r := newProtoRig(t)
+	// Default p1@3 target is unfiltered: no gate applies.
+	r.seedJob(t, "job-1", "ag-2", domain.JobQueued)
+
+	queued, err := r.queue.Poll(context.Background(), "ag-2", 10)
+	require.NoError(t, err)
+	require.Len(t, queued, 1, "unfiltered jobs must still dispatch to old agents")
+	assert.Equal(t, "job-1", queued[0].ID)
+}
+
+func TestPollFilteredJobRefusalSkipsOnlyBadItem(t *testing.T) {
+	r := newProtoRig(t)
+	r.policies.versions["p1@3"].Targets = []domain.BackupPolicyTarget{{
+		ID: "t1", PolicyID: "p1", Type: domain.TargetHostFilesystem, Selector: "/data",
+		Exclude: []string{"stats/*"},
+	}}
+	// Same filtered policy on both agents: the modern one dispatches
+	// while the legacy one refuses, independently.
+	r.seedJob(t, "job-new", "ag-1", domain.JobQueued)
+	r.seedJob(t, "job-old", "ag-2", domain.JobQueued)
+
+	queued, err := r.queue.Poll(context.Background(), "ag-1", 10)
+	require.NoError(t, err)
+	require.Len(t, queued, 1)
+	assert.Equal(t, "job-new", queued[0].ID)
+
+	queued, err = r.queue.Poll(context.Background(), "ag-2", 10)
+	require.NoError(t, err)
+	require.Empty(t, queued)
+	stored, err := r.jobs.GetJob(context.Background(), "job-old")
+	require.NoError(t, err)
+	require.Equal(t, domain.JobFailed, stored.State)
+	require.Equal(t, filterRefusedCode, stored.ErrorCode)
+}
+
 func TestParseDBCredentialUnits(t *testing.T) {
 	// Padded identifiers trim; passwords stay verbatim.
 	cred, err := parseDBCredential([]byte(`{"username":"  u ","password":"  p  ","host":" h "}`))

@@ -95,6 +95,204 @@ func TestFilesystemExcludeRelativeStats(t *testing.T) {
 	assert.NotContains(t, entries, base+"/stats/sub/b.txt", "stats/* prunes the whole subtree, however deep")
 }
 
+func TestFilesystemExcludeAnchoredToRoot(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"keep.txt",
+		"stats/a.txt",
+		"stats/sub/b.txt",
+		"sub/note.txt",
+		"sub/stats/c.txt",
+		"sub/stats/deep/d.txt",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"stats/*"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/keep.txt")
+	assert.Contains(t, entries, base+"/sub/note.txt")
+	assert.Contains(t, entries, base+"/sub/stats/c.txt", "anchored exclude must not prune a nested same-named directory")
+	assert.Contains(t, entries, base+"/sub/stats/deep/d.txt")
+	assert.Contains(t, entries, base+"/sub/stats/", "nested same-named directory itself is kept")
+	assert.NotContains(t, entries, base+"/stats/a.txt")
+	assert.NotContains(t, entries, base+"/stats/sub/b.txt")
+	assert.NotContains(t, entries, base+"/stats/", "top-level stats dir is pruned, not left as an empty shell")
+}
+
+func TestFilesystemExcludeDoublestarAnchored(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"other.txt",
+		"data/a.txt",
+		"sub/data/keep.txt",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"data/**"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/other.txt")
+	assert.Contains(t, entries, base+"/sub/data/keep.txt", "data/** covers <root>/data only, not a nested data dir")
+	assert.NotContains(t, entries, base+"/data/a.txt")
+}
+
+func TestFilesystemExcludeLiteralFileKeepsSiblings(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"config/x",
+		"config/y.txt",
+		"other.txt",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"config/x"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/config/y.txt", "excluding one file must not prune its directory")
+	assert.Contains(t, entries, base+"/config/")
+	assert.Contains(t, entries, base+"/other.txt")
+	assert.NotContains(t, entries, base+"/config/x")
+}
+
+func TestFilesystemExcludeDoublestarFileKeepsTree(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"a/x",
+		"a/keep.txt",
+		"b/c/x",
+		"b/c/keep2.txt",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"**/x"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/a/keep.txt", "**/x excludes files named x, not every directory")
+	assert.Contains(t, entries, base+"/b/c/keep2.txt")
+	assert.Contains(t, entries, base+"/a/")
+	assert.Contains(t, entries, base+"/b/c/")
+	assert.NotContains(t, entries, base+"/a/x")
+	assert.NotContains(t, entries, base+"/b/c/x")
+}
+
+func TestFilesystemIncludeWildcardMidPattern(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"data/x/db/a.sql",
+		"data/x/db/note.txt",
+		"data/y/db/b.sql",
+		"data/z/other/c.sql",
+		"top.sql",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Include: []string{"data/*/db/*.sql"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/data/x/db/a.sql", "mid-pattern wildcards must descend into data/x")
+	assert.Contains(t, entries, base+"/data/y/db/b.sql")
+	assert.NotContains(t, entries, base+"/data/x/db/note.txt", "precise file includes keep only matches")
+	assert.NotContains(t, entries, base+"/data/z/other/c.sql")
+	assert.NotContains(t, entries, base+"/top.sql")
+}
+
+func TestFilesystemIncludeWildcardDirPrefix(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"app1/config/a.conf",
+		"app1/other.txt",
+		"app2/config/b.conf",
+		"root.txt",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Include: []string{"app*/config"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/app1/config/a.conf", "app*/config must descend into app1")
+	assert.Contains(t, entries, base+"/app2/config/b.conf")
+	assert.NotContains(t, entries, base+"/app1/other.txt")
+	assert.NotContains(t, entries, base+"/root.txt")
+}
+
+func TestFilesystemIncludeDirCoversContents(t *testing.T) {
+	root := t.TempDir()
+	for _, f := range []string{
+		"docs/a.txt",
+		"docs/sub/b.txt",
+		"other.txt",
+	} {
+		p := filepath.Join(root, f)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+	}
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Include: []string{"docs"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/docs/a.txt", "including a directory keeps its whole subtree")
+	assert.Contains(t, entries, base+"/docs/sub/b.txt")
+	assert.NotContains(t, entries, base+"/other.txt")
+}
+
+func TestFilesystemSlashPatternsNormalized(t *testing.T) {
+	for _, pat := range []string{"stats/", "/stats", "/stats/", "  stats/*  "} {
+		t.Run(pat, func(t *testing.T) {
+			root := t.TempDir()
+			for _, f := range []string{"keep.txt", "stats/a.txt"} {
+				p := filepath.Join(root, f)
+				require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+				require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+			}
+
+			// Production path: the executor parses poll-wire options, which
+			// normalizes slashes and drops blanks.
+			opts, err := ParseFilesystemOptions(map[string]any{"exclude": []any{pat, "  ", "/"}})
+			require.NoError(t, err)
+			var buf bytes.Buffer
+			_, err = BackupFilesystem(context.Background(), &buf, root, opts, 1)
+			require.NoError(t, err)
+			entries := listTarZstd(t, buf.Bytes())
+			base := filepath.Base(root)
+			assert.Contains(t, entries, base+"/keep.txt")
+			assert.NotContains(t, entries, base+"/stats/a.txt", "pattern %q must filter like its trimmed form", pat)
+		})
+	}
+}
+
 func TestFilesystemExcludeBaseNameAtAnyDepth(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(root, "cache.bin"), []byte("c0"), 0o644))
@@ -292,6 +490,16 @@ func TestFilesystemMissingRoot(t *testing.T) {
 	var buf bytes.Buffer
 	_, err := BackupFilesystem(context.Background(), &buf, filepath.Join(t.TempDir(), "nope"), FilesystemOptions{}, 1)
 	require.ErrorContains(t, err, "stat")
+}
+
+func TestParseFilesystemOptionsNormalizesPatterns(t *testing.T) {
+	opts, err := ParseFilesystemOptions(map[string]any{
+		"include": []any{"docs/", "  ", "/"},
+		"exclude": []any{"/stats/*", "cache.bin"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"docs"}, opts.Include)
+	assert.Equal(t, []string{"stats/*", "cache.bin"}, opts.Exclude)
 }
 
 func TestParseFilesystemOptionsRejectsBadSymlink(t *testing.T) {

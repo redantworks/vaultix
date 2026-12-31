@@ -17,6 +17,21 @@
   subtree and `**/*.log` matches at any depth. A bare `*` still never
   crosses `/`, so `stats/*` covers one level of names (the `stats`
   directory itself is pruned, which removes deeper files with it).
+- Patterns containing `/` are anchored to the selector root: `stats/*`
+  matches `<selector>/stats/...` only, never a nested `sub/stats`.
+  Bare names (`cache.bin`, `*.tmp`) still match at any depth.
+- Includes with a wildcard before the last segment (`data/*/db/*.sql`,
+  `app*/config`) now descend into the directories they need instead of
+  pruning them and backing up nothing.
+- A plain file pattern no longer prunes whole directories: `config/x`
+  excludes one file, and `**/x` excludes files named `x` without
+  pruning every directory.
+- Including a directory keeps its whole subtree: include `docs` backs
+  up everything under `docs/`. Precise file includes
+  (`data/*/db/*.sql`) still keep only the matching files.
+- Leading/trailing-slash patterns (`/stats`, `stats/`) are rejected at
+  policy validation; the agent also trims them defensively so they can
+  never silently match nothing.
 
 ### Security
 
@@ -32,8 +47,12 @@
   include/exclude patterns are configured, because the patterns now
   take effect. Check your patterns before upgrading so the newly
   applied filters keep everything you need.
-- Agents that have not been upgraded still match globs against the
-  base-prefixed archive name, so relative patterns such as `stats/*` and
-  any `**` pattern only take full effect once the agent is upgraded.
-  Until then, an old agent may back up more than the patterns intend.
-  Upgrade agents before relying on relative or `**` patterns.
+- Filtered jobs require an upgraded agent: the manager refuses (fails
+  loudly, never dispatches) any job whose pinned targets carry
+  include/exclude patterns when the agent predates relative glob
+  filtering. Without this gate, an old agent would silently back up the
+  wrong set — excludes would match nothing (more data than intended),
+  while includes would keep only empty directories (a nearly empty
+  snapshot that retention could then keep over good older ones).
+  Upgrade agents before relying on filters; unfiltered jobs run
+  anywhere as before.

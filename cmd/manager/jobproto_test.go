@@ -480,8 +480,14 @@ type protoRig struct {
 func newProtoRig(t *testing.T) *protoRig {
 	t.Helper()
 	r := &protoRig{
-		jobs:   &memJobs{},
-		agents: &memAgents{agents: map[string]*domain.Agent{"ag-1": {ID: "ag-1"}, "ag-2": {ID: "ag-2"}}},
+		jobs: &memJobs{},
+		// ag-1 is a modern fully-capable agent; ag-2 is a legacy agent
+		// that predates capability advertisement (empty set) and relative
+		// glob filtering.
+		agents: &memAgents{agents: map[string]*domain.Agent{
+			"ag-1": {ID: "ag-1", Version: "v9.9.9", Capabilities: []string{"relative-globs", "docker", "mssql"}},
+			"ag-2": {ID: "ag-2"},
+		}},
 		policies: &memPolicies{
 			policies: map[string]*domain.BackupPolicy{"p1": {ID: "p1", Enabled: true, CurrentVersion: 3}},
 			versions: map[string]*domain.BackupPolicyVersion{

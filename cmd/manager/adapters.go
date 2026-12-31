@@ -246,12 +246,14 @@ type RetentionEnqueuer interface {
 }
 
 // Poll assigns due jobs and maps them onto the narrow agent shape. The
-// agent's advertised capabilities come from its stored row; targets come
-// from the job's pinned policy version.
+// agent's advertised capabilities and version come from its stored row;
+// targets come from the job's pinned policy version.
 func (q *agentJobQueue) Poll(ctx context.Context, agentID string, limit int) ([]agentshttp.QueuedJob, error) {
 	var capabilities []string
+	var agentVersion string
 	if ag, err := q.agents.GetAgent(ctx, agentID); err == nil {
 		capabilities = ag.Capabilities
+		agentVersion = ag.Version
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return nil, err
 	}
@@ -261,7 +263,7 @@ func (q *agentJobQueue) Poll(ctx context.Context, agentID string, limit int) ([]
 	}
 	out := make([]agentshttp.QueuedJob, 0, len(jobs))
 	for _, j := range jobs {
-		qj, ok, err := q.mapJob(ctx, j)
+		qj, ok, err := q.mapJob(ctx, j, capabilities, agentVersion)
 		if err != nil {
 			return nil, err
 		}
@@ -278,8 +280,10 @@ func (q *agentJobQueue) Poll(ctx context.Context, agentID string, limit int) ([]
 
 // mapJob projects one job. It reports ok=false (skipping the job with a
 // warning) when the pinned version is missing or targetless, so one bad
-// job never starves the agent's queue.
-func (q *agentJobQueue) mapJob(ctx context.Context, j *domain.BackupJob) (agentshttp.QueuedJob, bool, error) {
+// job never starves the agent's queue. Filtered jobs for agents without
+// relative-match support are refused loudly (failed, never dispatched),
+// like database credentials below.
+func (q *agentJobQueue) mapJob(ctx context.Context, j *domain.BackupJob, capabilities []string, agentVersion string) (agentshttp.QueuedJob, bool, error) {
 	v, err := q.policies.GetVersion(ctx, j.PolicyID, j.PolicyVersion)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
@@ -292,6 +296,23 @@ func (q *agentJobQueue) mapJob(ctx context.Context, j *domain.BackupJob) (agents
 	if len(v.Targets) == 0 {
 		q.log.Warn("agent poll: pinned version has no targets; skipping job",
 			"job_id", j.ID, "policy_id", j.PolicyID, "version", j.PolicyVersion)
+		return agentshttp.QueuedJob{}, false, nil
+	}
+	if versionUsesFilters(v.Targets) && !agentSupportsFilters(capabilities) {
+		ver := strings.TrimSpace(agentVersion)
+		if ver == "" {
+			ver = "unknown version"
+		}
+		reason := fmt.Sprintf("jobproto: job %s: policy %s version %d carries include/exclude patterns, "+
+			"but agent %s (%s) does not support relative glob filtering; upgrade the agent to run this job "+
+			"(withholding it: an older agent would silently back up the wrong file set)",
+			j.ID, j.PolicyID, j.PolicyVersion, j.AgentID, ver)
+		if ferr := q.refuseJobWithCode(ctx, j, filterRefusedCode, reason); ferr != nil {
+			return agentshttp.QueuedJob{}, false, ferr
+		}
+		q.log.Warn("agent poll: refusing job: agent predates relative glob filtering",
+			"job_id", j.ID, "policy_id", j.PolicyID,
+			"agent_id", j.AgentID, "agent_version", agentVersion)
 		return agentshttp.QueuedJob{}, false, nil
 	}
 	targets := make([]agentshttp.JobTarget, 0, len(v.Targets))
@@ -396,6 +417,39 @@ const dbCredentialAuditAction = domain.AuditAction("db_credential_issue")
 // dbCredentialRefusedCode stamps jobs refused at poll time because their
 // database credential could not be issued.
 const dbCredentialRefusedCode = "credential_refused"
+
+// filterRefusedCode stamps jobs refused at poll time because their pinned
+// targets carry include/exclude patterns the agent cannot filter.
+const filterRefusedCode = "agent_upgrade_required"
+
+// filterCapability is the agent capability that unlocks filtered dispatch.
+// It must equal agent.CapabilityRelativeGlobs; the spelling is guarded by
+// TestFilterCapabilityMatchesAgent (a drift would either strand filtered
+// jobs or dispatch them to agents that back up the wrong file set).
+const filterCapability = "relative-globs"
+
+// versionUsesFilters reports whether any pinned target carries
+// include/exclude patterns.
+func versionUsesFilters(targets []domain.BackupPolicyTarget) bool {
+	for _, t := range targets {
+		if len(t.Include) > 0 || len(t.Exclude) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// agentSupportsFilters reports whether the agent advertised relative glob
+// filtering. Fail-closed: unknown (empty) capabilities mean no support,
+// so old agents never receive a filtered job they would misinterpret.
+func agentSupportsFilters(capabilities []string) bool {
+	for _, c := range capabilities {
+		if c == filterCapability {
+			return true
+		}
+	}
+	return false
+}
 
 // dbCredentialOptionKey is the target-options key carrying the issued
 // credential object on the poll wire shape.
