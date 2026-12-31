@@ -53,7 +53,11 @@ type Config struct {
 	ShutdownTimeoutSecs  int    `mapstructure:"shutdown_timeout_seconds"`
 	HeartbeatTimeoutSecs int    `mapstructure:"heartbeat_timeout_seconds"`
 	// OIDCRedirectURL is the absolute IdP callback URL (empty disables
-	// OIDC login starts at runtime).
+	// OIDC login starts at runtime). Use the bare callback URL
+	// (https://<manager>/api/auth/oidc/callback): it must match exactly
+	// what is registered at the IdP, and the callback resolves the
+	// provider from the login state. A previously registered
+	// ?provider=<id> URL keeps working for that one provider.
 	OIDCRedirectURL string `mapstructure:"oidc_redirect_url"`
 	// DispatchIntervalSecs ticks schedule dispatch + notification drain.
 	DispatchIntervalSecs int `mapstructure:"dispatch_interval_seconds"`

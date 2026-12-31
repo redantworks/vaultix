@@ -24,8 +24,10 @@
 //     (auth.Service.ProviderSecret).
 //   - Pending OIDC logins live in the auth service's process memory:
 //     single instance or sticky callback routing until a shared store lands.
-//   - OIDC endpoints need Deps.OIDCRedirectURL (absolute callback URL
-//     registered at the IdP) and Deps.UIRedirectAfterLogin (default "/").
+//   - OIDC endpoints need Deps.OIDCRedirectURL (the bare absolute
+//     callback URL registered at the IdP — the provider is resolved
+//     from the login state, so no ?provider= param is needed) and
+//     Deps.UIRedirectAfterLogin (default "/").
 //   - Cookies are HttpOnly + SameSite=Lax; the Secure attribute follows
 //     Cookie.SecureMode (default auto: Secure iff the request arrived over
 //     a secure transport — direct TLS or a trusted proxy's https signal).
@@ -204,6 +206,9 @@ type Deps struct {
 	// disables cookie logging.
 	Logger *slog.Logger
 	// OIDCRedirectURL is the absolute callback URL registered at the IdP.
+	// Use the bare callback URL: it must match the IdP registration
+	// exactly, and the callback resolves the provider from the login
+	// state. A ?provider=<id> URL keeps working for that one provider.
 	OIDCRedirectURL string
 	// UIRedirectAfterLogin is the post-callback landing page (default "/").
 	UIRedirectAfterLogin string
