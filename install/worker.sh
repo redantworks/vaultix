@@ -32,7 +32,8 @@ Usage: worker.sh [options]
 
 One-shot Vaultix agent setup: downloads the agent binary, redeems the
 enroll token, writes config + systemd unit, starts the service. Must run
-as root.
+as root. Re-running restarts the service to apply the new unit, which
+interrupts any job in flight.
 
 Options:
   --manager URL   Manager base URL (or env MANAGER_URL). Required.
@@ -98,7 +99,8 @@ if [ "${DRY_RUN}" = "true" ]; then
   log "             agent binary to /usr/local/bin/vaultix-agent, create vaultix"
   log "             user, redeem enroll token at POST /api/agent/enroll, persist"
   log "             credentials in /etc/vaultix/agent.yaml, write systemd unit,"
-  log "             systemctl enable --now vaultix-agent"
+  log "             systemctl enable + restart vaultix-agent (restart interrupts"
+  log "             any job in flight)"
   [ -n "${MANAGER}" ] || die "dry-run: --manager / MANAGER_URL is required"
   [ -n "${TOKEN}" ] || die "dry-run: --token / VAULTIX_ENROLL_TOKEN is required"
   exit 0
@@ -244,7 +246,9 @@ EOF
 log "wrote /etc/systemd/system/vaultix-agent.service"
 
 systemctl daemon-reload
-systemctl enable --now vaultix-agent
+systemctl enable vaultix-agent
+log "restarting vaultix-agent to apply the new unit (interrupts any job in flight)..."
+systemctl restart vaultix-agent
 sleep 3
 systemctl is-active --quiet vaultix-agent \
   || die "vaultix-agent is not running — inspect with: journalctl -u vaultix-agent -n 100 --no-pager"
