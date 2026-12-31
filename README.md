@@ -301,6 +301,19 @@ documented above.
 
 ## Troubleshooting
 
+**Self-update fails with `update: stage binary: ... read-only file system` (Linux, old installs).**
+Old installs ship a systemd unit that sandboxes `/usr/local/bin`, so the
+agent cannot stage its new binary — and self-update cannot repair these
+hosts itself. While no job is running, repair manually: replace
+`/etc/systemd/system/vaultix-agent.service` with
+`deploy/agent/vaultix-agent.service`, check `systemctl cat vaultix-agent`
+for drop-ins that set `ProtectSystem`, `ReadWritePaths` or `User` and
+remove them, run `chown root:root /usr/local/bin/vaultix-agent`, then
+`systemctl daemon-reload && systemctl restart vaultix-agent`. The other
+route is re-running `worker.sh`, which needs a fresh single-use enroll
+token and depends on the restart fix to apply the new unit. The current
+root unit removes filesystem sandboxing by design.
+
 **Uploads fail with `403 SignatureDoesNotMatch`, but `aws s3 cp` works.**
 Affected RustFS builds (reported: 1.0.0) reject all SigV4 presigned-URL
 PUTs server-side — see [docs/RUSTFS.md](docs/RUSTFS.md). Prove it with the
