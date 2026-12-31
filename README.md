@@ -77,6 +77,7 @@ under [Dev quickstart](#dev-quickstart).
 - `PRD.md` — product requirements
 - `docs/TECH_SPEC.md` — layout, libraries, bootstrap (authoritative)
 - `docs/DESIGN.md` — design system (primary color red)
+- `docs/FILESYSTEM_PATTERNS.md` — host filesystem include/exclude glob semantics
 
 ## Layout
 

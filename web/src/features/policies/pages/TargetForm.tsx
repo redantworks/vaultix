@@ -151,6 +151,9 @@ export function TargetForm({ value, onChange, showErrors }: TargetFormProps) {
               placeholder="*.db, uploads/**"
               className="font-mono"
             />
+            <p className="mt-1 text-xs text-gray-500">
+              Relative to the selector root; bare names match at any depth. `*` never crosses `/`, `**` does.
+            </p>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium">Exclude globs (comma-separated)</label>
@@ -162,6 +165,9 @@ export function TargetForm({ value, onChange, showErrors }: TargetFormProps) {
               placeholder="*.tmp, cache/**"
               className="font-mono"
             />
+            <p className="mt-1 text-xs text-gray-500">
+              Relative to the selector root; bare names match at any depth. Exclude wins over include.
+            </p>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium">Symlink handling</label>
