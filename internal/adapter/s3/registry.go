@@ -78,6 +78,20 @@ func (r *Registry) PresignUpload(ctx context.Context, destinationID, objectKey s
 	return g.URL, nil
 }
 
+// PresignUploadWithChecksum returns a short-lived PUT URL with the checksum
+// header signed in, plus the headers the PUT must send verbatim.
+func (r *Registry) PresignUploadWithChecksum(ctx context.Context, destinationID, objectKey, sha256Hex string, ttl time.Duration) (string, map[string]string, error) {
+	c, err := r.clientFor(ctx, destinationID)
+	if err != nil {
+		return "", nil, err
+	}
+	g, err := c.presignPutShapedWithChecksum(objectKey, sha256Hex, ttl)
+	if err != nil {
+		return "", nil, err
+	}
+	return g.URL, g.Headers, nil
+}
+
 // PresignDownload returns a short-lived GET URL for one job-scoped object.
 func (r *Registry) PresignDownload(ctx context.Context, destinationID, objectKey string, ttl time.Duration) (string, error) {
 	c, err := r.clientFor(ctx, destinationID)
@@ -149,7 +163,7 @@ func (r *Registry) PresignUploadPart(ctx context.Context, destinationID, objectK
 	g, err := c.presign(http.MethodPut, objectKey, map[string]string{
 		"partNumber": strconv.Itoa(partNumber),
 		"uploadId":   uploadID,
-	}, ttl)
+	}, ttl, nil)
 	if err != nil {
 		return ustorage.PartGrant{}, fmt.Errorf("s3: presign part: %w", err)
 	}

@@ -385,7 +385,7 @@ func (p *agentDataPlane) IssueUploadGrants(ctx context.Context, agentID, jobID s
 		if err != nil {
 			return nil, err
 		}
-		g, err := p.storage.IssueUploadGrant(ctx, dest.ID, jobID, rel, 0)
+		g, err := p.storage.IssueUploadGrant(ctx, dest.ID, jobID, rel, 0, o.SHA256)
 		if err != nil {
 			return nil, err
 		}

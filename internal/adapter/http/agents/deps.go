@@ -127,9 +127,14 @@ type JobQueue interface {
 // UploadObjectRequest names one object the agent wants to upload: either a
 // name relative to the job scope (e.g. "chunk-0001.zst") or the full scoped
 // key. SizeBytes is advisory (validated sane, not enforced byte-exact).
+// SHA256 is the agent-observed bare hex sha256 of the exact bytes to PUT;
+// the manager signs it into the grant as the checksum header so strict
+// SigV4 servers accept the upload. Empty means a host-only grant (pre-
+// checksum agents); malformed digests are rejected at the boundary.
 type UploadObjectRequest struct {
 	Key       string
 	SizeBytes uint64
+	SHA256    string
 }
 
 // ObjectGrant is a minted single-object presigned grant.

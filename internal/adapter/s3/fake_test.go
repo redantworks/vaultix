@@ -163,6 +163,12 @@ func (f *fakeS3) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
+	if status, doc := checkPresignedHeaders(r, q); status != 0 {
+		w.Header().Set("Content-Type", "application/xml")
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, doc)
+		return
+	}
 	copySource := r.Header.Get("x-amz-copy-source")
 	switch {
 	case !hasKey || key == "":
@@ -487,4 +493,47 @@ func (f *fakeS3) uploadPartCopy(w http.ResponseWriter, r *http.Request, uploadID
 func hasQueryKey(q url.Values, key string) bool {
 	_, ok := q[key]
 	return ok
+}
+
+// checkPresignedHeaders mirrors strict SigV4 servers (AWS S3, RustFS
+// 1.0.0+): on a presigned (query-auth) request, every x-amz-* request header
+// must be listed in X-Amz-SignedHeaders (else 403 AccessDenied, AWS
+// message), and every listed header except host must be present (else 403
+// SignatureDoesNotMatch). Header-auth requests and unsigned probes pass
+// through untouched. It returns status 0 when the request is admissible.
+func checkPresignedHeaders(r *http.Request, q url.Values) (int, string) {
+	if q.Get("X-Amz-Signature") == "" {
+		return 0, ""
+	}
+	if strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256") {
+		return 0, ""
+	}
+	signed := map[string]bool{}
+	for _, h := range strings.Split(q.Get("X-Amz-SignedHeaders"), ";") {
+		if h = strings.ToLower(strings.TrimSpace(h)); h != "" {
+			signed[h] = true
+		}
+	}
+	for name := range r.Header {
+		lower := strings.ToLower(name)
+		if !strings.HasPrefix(lower, "x-amz-") {
+			continue
+		}
+		if !signed[lower] {
+			return http.StatusForbidden, `<?xml version="1.0" encoding="UTF-8"?>` +
+				`<Error><Code>AccessDenied</Code>` +
+				`<Message>There were headers present in the request which were not signed</Message></Error>`
+		}
+	}
+	for name := range signed {
+		if name == "host" {
+			continue
+		}
+		if strings.TrimSpace(r.Header.Get(name)) == "" {
+			return http.StatusForbidden, `<?xml version="1.0" encoding="UTF-8"?>` +
+				`<Error><Code>SignatureDoesNotMatch</Code>` +
+				`<Message>A signed header was not present in the request</Message></Error>`
+		}
+	}
+	return 0, ""
 }

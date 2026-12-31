@@ -92,8 +92,12 @@ func validateJobShape(prefix, key string) error {
 
 // IssueUploadGrant mints a PUT grant for object (a name relative to the
 // job's scope, e.g. "chunk-0001.zst"). The stored key is derived from jobID
-// so cross-job writes are impossible.
-func (s *Service) IssueUploadGrant(ctx context.Context, destinationID, jobID, object string, ttl time.Duration) (Grant, error) {
+// so cross-job writes are impossible. sha256Hex is the agent-observed bare
+// hex sha256 of the exact bytes to PUT: when present it is signed into the
+// grant as the checksum header (returned for the PUT to send verbatim), so
+// strict SigV4 servers accept the upload; when empty the grant signs host
+// only. Malformed digests are rejected, never signed.
+func (s *Service) IssueUploadGrant(ctx context.Context, destinationID, jobID, object string, ttl time.Duration, sha256Hex string) (Grant, error) {
 	if s.store == nil {
 		return Grant{}, fmt.Errorf("storage: issue upload grant: object storage not configured")
 	}
@@ -105,24 +109,60 @@ func (s *Service) IssueUploadGrant(ctx context.Context, destinationID, jobID, ob
 	if err != nil {
 		return Grant{}, err
 	}
+	if err := validGrantSHA256(sha256Hex); err != nil {
+		return Grant{}, err
+	}
 	ttl, err = s.normalizeGrantTTL(ttl)
 	if err != nil {
 		return Grant{}, err
 	}
 	now := s.clock.Now().UTC()
-	signed, err := s.store.PresignUpload(ctx, dest.ID, key, ttl)
+	headers := map[string]string{}
+	var signed string
+	if strings.TrimSpace(sha256Hex) == "" {
+		signed, err = s.store.PresignUpload(ctx, dest.ID, key, ttl)
+	} else {
+		signed, headers, err = s.store.PresignUploadWithChecksum(ctx, dest.ID, key, sha256Hex, ttl)
+	}
 	if err != nil {
 		return Grant{}, fmt.Errorf("storage: issue upload grant: %w", err)
+	}
+	if headers == nil {
+		headers = map[string]string{}
 	}
 	return Grant{
 		Method:        "PUT",
 		URL:           signed,
-		Headers:       map[string]string{},
+		Headers:       headers,
 		ExpiresAt:     now.Add(ttl),
 		DestinationID: dest.ID,
 		JobID:         jobID,
 		ObjectKey:     key,
 	}, nil
+}
+
+// validGrantSHA256 accepts an empty digest (host-only grant) or a 64-char
+// hex sha256 (checksum-signed grant); anything else fails closed.
+func validGrantSHA256(sha256Hex string) error {
+	if strings.TrimSpace(sha256Hex) == "" {
+		return nil
+	}
+	if len(strings.TrimSpace(sha256Hex)) != 64 || !isHexDigest(strings.TrimSpace(sha256Hex)) {
+		return fmt.Errorf("%w: sha256 must be 64 hex chars", domain.ErrValidation)
+	}
+	return nil
+}
+
+// isHexDigest reports whether s is all ASCII hex digits.
+func isHexDigest(s string) bool {
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		if ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f' || ch >= 'A' && ch <= 'F' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 // IssueDownloadGrant mints a GET grant for an explicit job-scoped key. The

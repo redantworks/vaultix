@@ -213,6 +213,11 @@ func (f *fakeStore) PresignUpload(_ context.Context, destinationID, objectKey st
 	return "https://signed.test/put?d=" + destinationID + "&k=" + objectKey, nil
 }
 
+func (f *fakeStore) PresignUploadWithChecksum(_ context.Context, destinationID, objectKey, sha256Hex string, _ time.Duration) (string, map[string]string, error) {
+	return "https://signed.test/put?d=" + destinationID + "&k=" + objectKey + "&signed=checksum",
+		map[string]string{"x-amz-meta-checksum": "sha256:" + sha256Hex}, nil
+}
+
 func (f *fakeStore) PresignDownload(_ context.Context, destinationID, objectKey string, _ time.Duration) (string, error) {
 	return "https://signed.test/get?d=" + destinationID + "&k=" + objectKey, nil
 }

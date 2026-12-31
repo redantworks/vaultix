@@ -80,7 +80,7 @@ func (u *Uploader) UploadJob(ctx context.Context, jobID string, arts []*Artifact
 	if len(small) > 0 {
 		req := UploadGrantsRequest{Objects: make([]GrantObject, 0, len(small))}
 		for _, a := range small {
-			req.Objects = append(req.Objects, GrantObject{Key: a.Name, SizeBytes: a.SizeBytes})
+			req.Objects = append(req.Objects, GrantObject{Key: a.Name, SizeBytes: a.SizeBytes, SHA256: a.SHA256})
 		}
 		resp, err := u.Manager.UploadGrants(ctx, jobID, req)
 		if err != nil {
@@ -163,7 +163,12 @@ func (u *Uploader) putOnce(ctx context.Context, path string, g UploadGrant, sha2
 	for k, v := range g.Headers {
 		req.Header.Set(k, v)
 	}
-	// Grant headers win when the manager pins the checksum itself.
+	// Grant headers win: current managers sign the checksum header into the
+	// grant (SignedHeaders covers it) and return it here for verbatim send.
+	// The fallback below is for pre-checksum managers only: it sends the
+	// header unsigned, which strict SigV4 servers reject with 403. Upgrade
+	// the manager when a presigned PUT fails as s3:AccessDenied naming
+	// unsigned headers.
 	if strings.TrimSpace(sha256Hex) != "" && req.Header.Get(checksumMetaHeader) == "" {
 		req.Header.Set(checksumMetaHeader, "sha256:"+strings.ToLower(strings.TrimSpace(sha256Hex)))
 	}

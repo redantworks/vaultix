@@ -27,7 +27,8 @@ type CreateDestinationInput struct {
 	Default       bool
 }
 
-// UpdateDestinationInput is a full replacement; ID selects the row.
+// UpdateDestinationInput is a full replacement except for UploadMode: an
+// empty mode keeps the stored value; ID selects the row.
 type UpdateDestinationInput struct {
 	ID            string
 	Name          string
@@ -103,6 +104,13 @@ func (s *Service) UpdateDestination(ctx context.Context, in UpdateDestinationInp
 	if err != nil {
 		return nil, fmt.Errorf("storage: update destination: %w", err)
 	}
+	// An omitted mode keeps the stored value so updates that predate
+	// upload_mode (or simply don't touch it) never clobber a direct
+	// opt-in back to presigned. Explicit values still apply.
+	uploadMode := domain.UploadMode(strings.TrimSpace(string(in.UploadMode)))
+	if uploadMode == "" {
+		uploadMode = existing.NormalizedUploadMode()
+	}
 	d := &domain.StorageDestination{
 		ID:            existing.ID,
 		Name:          strings.TrimSpace(in.Name),
@@ -112,7 +120,7 @@ func (s *Service) UpdateDestination(ctx context.Context, in UpdateDestinationInp
 		Prefix:        strings.Trim(strings.TrimSpace(in.Prefix), "/"),
 		CredentialRef: strings.TrimSpace(in.CredentialRef),
 		UsePathStyle:  in.UsePathStyle,
-		UploadMode:    normalizeUploadMode(in.UploadMode),
+		UploadMode:    uploadMode,
 		Default:       in.Default,
 		CreatedAt:     existing.CreatedAt,
 		UpdatedAt:     s.clock.Now().UTC(),

@@ -239,7 +239,7 @@ func TestServiceWithoutOptionals(t *testing.T) {
 	ctx := context.Background()
 	_, err := svc.CreateSecret(ctx, CreateSecretInput{Name: "s", Kind: domain.SecretKindGeneric, Plaintext: []byte("v")})
 	require.ErrorContains(t, err, "not configured")
-	_, err = svc.IssueUploadGrant(ctx, "d", "jobA", "a.bin", 0)
+	_, err = svc.IssueUploadGrant(ctx, "d", "jobA", "a.bin", 0, "")
 	require.ErrorContains(t, err, "not configured")
 }
 
@@ -248,7 +248,7 @@ func TestIssueUploadGrantScopeIsolation(t *testing.T) {
 	ctx := context.Background()
 	d := mustDestination(t, svc, "a")
 
-	grant, err := svc.IssueUploadGrant(ctx, d.ID, "jobA", "chunk.bin", 5*time.Minute)
+	grant, err := svc.IssueUploadGrant(ctx, d.ID, "jobA", "chunk.bin", 5*time.Minute, "")
 	require.NoError(t, err)
 	assert.Equal(t, "PUT", grant.Method)
 	assert.Equal(t, d.ID, grant.DestinationID)
@@ -262,18 +262,18 @@ func TestIssueUploadGrantScopeIsolation(t *testing.T) {
 	require.NoError(t, ValidateJobKey("tenant1", "jobA", grant.ObjectKey))
 
 	// Zero TTL selects the default; over-maximum is rejected.
-	def, err := svc.IssueUploadGrant(ctx, d.ID, "jobA", "b.bin", 0)
+	def, err := svc.IssueUploadGrant(ctx, d.ID, "jobA", "b.bin", 0, "")
 	require.NoError(t, err)
 	assert.True(t, def.ExpiresAt.Equal(time.Date(2026, 11, 19, 12, 15, 0, 0, time.UTC)))
-	_, err = svc.IssueUploadGrant(ctx, d.ID, "jobA", "b.bin", 2*time.Hour)
+	_, err = svc.IssueUploadGrant(ctx, d.ID, "jobA", "b.bin", 2*time.Hour, "")
 	assert.ErrorIs(t, err, domain.ErrValidation)
 
 	// Traversal and unknown destinations are refused.
-	_, err = svc.IssueUploadGrant(ctx, d.ID, "jobA", "../escape.bin", time.Minute)
+	_, err = svc.IssueUploadGrant(ctx, d.ID, "jobA", "../escape.bin", time.Minute, "")
 	assert.ErrorIs(t, err, domain.ErrValidation)
-	_, err = svc.IssueUploadGrant(ctx, "missing", "jobA", "a.bin", time.Minute)
+	_, err = svc.IssueUploadGrant(ctx, "missing", "jobA", "a.bin", time.Minute, "")
 	assert.ErrorIs(t, err, domain.ErrNotFound)
-	_, err = svc.IssueUploadGrant(ctx, "", "jobA", "a.bin", time.Minute)
+	_, err = svc.IssueUploadGrant(ctx, "", "jobA", "a.bin", time.Minute, "")
 	assert.ErrorIs(t, err, domain.ErrValidation)
 }
 

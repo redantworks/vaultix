@@ -37,6 +37,18 @@ func TestDestinationUploadModeEndpoints(t *testing.T) {
 	var updated DestinationResponse
 	require.NoError(t, json.Unmarshal([]byte(body), &updated))
 	assert.Equal(t, "presigned", updated.UploadMode)
+
+	// An omitted mode on update keeps the stored value.
+	status, body = doRequest(t, mux, http.MethodPut, "/api/storage/"+created.ID, DestinationRequest{
+		Name: "rustfs", Bucket: "ok-bucket", UploadMode: "direct",
+	})
+	require.Equal(t, http.StatusOK, status, body)
+	status, body = doRequest(t, mux, http.MethodPut, "/api/storage/"+created.ID, DestinationRequest{
+		Name: "rustfs", Bucket: "ok-bucket",
+	})
+	require.Equal(t, http.StatusOK, status, body)
+	require.NoError(t, json.Unmarshal([]byte(body), &updated))
+	assert.Equal(t, "direct", updated.UploadMode)
 }
 
 func TestDestinationUploadModeValidation(t *testing.T) {

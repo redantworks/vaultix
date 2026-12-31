@@ -719,3 +719,138 @@ func TestErrorRedaction(t *testing.T) {
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "X-Amz-Signature=")
 }
+
+func TestCanonicalSignedHeaders(t *testing.T) {
+	block, signed, err := canonicalSignedHeaders("example.com:9000", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "host:example.com:9000\n", block)
+	assert.Equal(t, "host", signed)
+
+	block, signed, err = canonicalSignedHeaders("h", map[string]string{
+		"X-Amz-Meta-Checksum": "  sha256:ab12  ",
+		"x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "host;x-amz-content-sha256;x-amz-meta-checksum", signed)
+	assert.Equal(t, "host:h\nx-amz-content-sha256:UNSIGNED-PAYLOAD\nx-amz-meta-checksum:sha256:ab12\n", block)
+
+	// Inner whitespace collapses per SigV4.
+	_, _, err = canonicalSignedHeaders("h", map[string]string{"x": "a  b\tc"})
+	require.NoError(t, err)
+
+	for name, extra := range map[string]map[string]string{
+		"host duplicate": {"Host": "evil"},
+		"empty value":    {"x-amz-meta-a": "   "},
+		"empty name":     {"  ": "v"},
+		"case duplicate": {"X-A": "1", "x-a": "2"},
+	} {
+		_, _, err := canonicalSignedHeaders("h", extra)
+		assert.Error(t, err, name)
+	}
+}
+
+func TestPresignPutWithChecksum(t *testing.T) {
+	fake := newFakeS3(t)
+	fixed := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
+	c := testClient(t, fake, func(cfg *Config) { cfg.Now = func() time.Time { return fixed } })
+	ctx := context.Background()
+	key, err := ScopeKey("tenant1", "jobA", "chunk.bin")
+	require.NoError(t, err)
+	digest := sha256HexBytes([]byte("test-bytes"))
+
+	g, err := c.PresignPutWithChecksum(ctx, "jobA", key, digest, 5*time.Minute)
+	require.NoError(t, err)
+	assert.Equal(t, http.MethodPut, g.Method)
+	assert.Equal(t, key, g.ObjectKey)
+	assert.Equal(t, map[string]string{ChecksumHeader: "sha256:" + digest}, g.Headers)
+
+	u, err := url.Parse(g.URL)
+	require.NoError(t, err)
+	q := u.Query()
+	assert.Equal(t, "host;x-amz-meta-checksum", q.Get("X-Amz-SignedHeaders"))
+	assert.Len(t, q.Get("X-Amz-Signature"), 64)
+
+	// Deterministic: same clock + inputs mint the identical grant.
+	again, err := c.PresignPutWithChecksum(ctx, "jobA", key, digest, 5*time.Minute)
+	require.NoError(t, err)
+	assert.Equal(t, g.URL, again.URL)
+	assert.NotEqual(t, mustPresign(t, c, ctx, key).URL, g.URL, "signed headers must change the signature")
+
+	// Uppercase digests normalize to lowercase metadata.
+	upper, err := c.PresignPutWithChecksum(ctx, "jobA", key, strings.ToUpper(digest), 5*time.Minute)
+	require.NoError(t, err)
+	assert.Equal(t, "sha256:"+digest, upper.Headers[ChecksumHeader])
+
+	// Scope binding and digest validation fail closed.
+	keyB, err := ScopeKey("tenant1", "jobB", "chunk.bin")
+	require.NoError(t, err)
+	_, err = c.PresignPutWithChecksum(ctx, "jobA", keyB, digest, time.Minute)
+	require.Error(t, err)
+	for _, bad := range []string{"", "abc", strings.Repeat("z", 64), strings.Repeat("0", 63), strings.Repeat("0", 65)} {
+		_, err := c.PresignPutWithChecksum(ctx, "jobA", key, bad, time.Minute)
+		assert.Error(t, err, "digest %q", bad)
+	}
+}
+
+func mustPresign(t *testing.T, c *Client, ctx context.Context, key string) Grant {
+	t.Helper()
+	g, err := c.PresignPut(ctx, "jobA", key, 5*time.Minute)
+	require.NoError(t, err)
+	return g
+}
+
+// TestPresignedPUTStrictHeaders is the regression test for the RustFS 1.0.0
+// outage: the fake enforces strict SigV4 (like AWS S3 and RustFS 1.0.0+),
+// so a checksum-signed grant PUT with verbatim headers succeeds and stores
+// metadata, while the old shape — host-only grant plus an unsigned
+// x-amz-meta-checksum header — fails with 403 AccessDenied.
+func TestPresignedPUTStrictHeaders(t *testing.T) {
+	fake := newFakeS3(t)
+	c := testClient(t, fake, nil)
+	ctx := context.Background()
+	body := []byte("strict-headers-bytes")
+	digest := sha256HexBytes(body)
+
+	put := func(t *testing.T, rawURL string, headers map[string]string) (int, string) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(ctx, http.MethodPut, rawURL, bytes.NewReader(body))
+		require.NoError(t, err)
+		req.ContentLength = int64(len(body))
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return resp.StatusCode, strings.TrimSpace(string(raw))
+	}
+
+	// Signed checksum header sent verbatim: success, metadata stored.
+	key, err := ScopeKey("tenant1", "jobA", "signed.bin")
+	require.NoError(t, err)
+	g, err := c.PresignPutWithChecksum(ctx, "jobA", key, digest, 5*time.Minute)
+	require.NoError(t, err)
+	status, _ := put(t, g.URL, g.Headers)
+	require.Equal(t, http.StatusOK, status)
+	meta, err := c.Head(ctx, key)
+	require.NoError(t, err)
+	require.True(t, meta.Exists)
+	assert.Equal(t, "sha256:"+digest, meta.Checksum)
+
+	// Host-only grant plus an unsigned x-amz header (the pre-fix agent
+	// shape): strict servers reject it.
+	bareKey, err := ScopeKey("tenant1", "jobA", "unsigned.bin")
+	require.NoError(t, err)
+	bare, err := c.PresignPut(ctx, "jobA", bareKey, 5*time.Minute)
+	require.NoError(t, err)
+	status, payload := put(t, bare.URL, map[string]string{ChecksumHeader: "sha256:" + digest})
+	require.Equal(t, http.StatusForbidden, status)
+	assert.Contains(t, payload, "AccessDenied")
+	assert.Contains(t, payload, "not signed")
+
+	// A signed header the request omits fails verification too.
+	status, payload = put(t, g.URL, nil)
+	require.Equal(t, http.StatusForbidden, status)
+	assert.Contains(t, payload, "SignatureDoesNotMatch")
+}

@@ -12,6 +12,7 @@ export interface StorageDestination {
   prefix: string;
   credential_ref: string;
   use_path_style: boolean;
+  upload_mode: "presigned" | "direct";
   default: boolean;
   created_at: string;
   updated_at: string;
@@ -25,6 +26,7 @@ export interface DestinationInput {
   prefix?: string | undefined;
   credential_ref?: string | undefined;
   use_path_style: boolean;
+  upload_mode: "presigned" | "direct";
   default: boolean;
 }
 

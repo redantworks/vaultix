@@ -364,6 +364,10 @@ func objMetaKey(dest, key string) string { return dest + "\x00" + key }
 func (f *fakeStore) PresignUpload(_ context.Context, dest, key string, ttl time.Duration) (string, error) {
 	return "https://store/" + dest + "/" + key + "?ttl=" + ttl.String(), nil
 }
+func (f *fakeStore) PresignUploadWithChecksum(_ context.Context, dest, key, sha string, ttl time.Duration) (string, map[string]string, error) {
+	return "https://store/" + dest + "/" + key + "?ttl=" + ttl.String() + "&signed=checksum",
+		map[string]string{"x-amz-meta-checksum": "sha256:" + sha}, nil
+}
 func (f *fakeStore) PresignDownload(_ context.Context, dest, key string, ttl time.Duration) (string, error) {
 	return "https://store/" + dest + "/" + key + "?dl&ttl=" + ttl.String(), nil
 }

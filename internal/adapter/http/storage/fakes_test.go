@@ -152,6 +152,10 @@ func (m *memStore) PresignUpload(_ context.Context, _, _ string, _ time.Duration
 	return "https://signed.test/put", nil
 }
 
+func (m *memStore) PresignUploadWithChecksum(_ context.Context, _, _, _ string, _ time.Duration) (string, map[string]string, error) {
+	return "https://signed.test/put?signed=checksum", map[string]string{"x-amz-meta-checksum": "sha256:signed"}, nil
+}
+
 func (m *memStore) PresignDownload(_ context.Context, _, _ string, _ time.Duration) (string, error) {
 	return "https://signed.test/get", nil
 }

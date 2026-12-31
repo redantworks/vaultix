@@ -347,16 +347,25 @@ vaultix-agent` to apply the new unit (and `chown root:root
 /usr/local/bin/vaultix-agent /etc/vaultix/agent.yaml`, since released scripts still
 leave those files vaultix-owned).
 
-**Uploads fail with `403 SignatureDoesNotMatch`, but `aws s3 cp` works.**
-Affected RustFS builds (reported: 1.0.0) reject all SigV4 presigned-URL
-PUTs server-side — see [docs/RUSTFS.md](docs/RUSTFS.md). Prove it with the
-control test: `aws --endpoint-url $ENDPOINT --region us-east-1 s3 cp`
-(positive control, expect success), then a boto3-minted presigned PUT +
-`curl -X PUT` (expect `HTTP 403` on affected servers — note `aws s3
+**Uploads fail with `403`, but `aws s3 cp` works.** Strict SigV4 servers
+(RustFS 1.0.0, AWS S3) correctly reject presigned PUTs carrying an
+unsigned `x-amz-*` header — pre-fix Vaultix agents sent
+`x-amz-meta-checksum` unsigned, so every upload failed while header auth
+worked. Affected RustFS builds (reported: 1.0.0) were also reported to
+reject all SigV4 presigned-URL PUTs server-side with `403
+SignatureDoesNotMatch` — see [docs/RUSTFS.md](docs/RUSTFS.md). Upgrade
+Vaultix (agent + manager) first — checksum-signed grants fix the
+unsigned-header case with no config change. Prove any remaining
+server-side case with the doc's control test: `aws --endpoint-url
+$ENDPOINT --region us-east-1 s3 cp` (positive control, expect success),
+then a boto3-minted bare presigned PUT + `curl -X PUT` (expect `HTTP
+403` on affected servers — not reproducible on RustFS 1.0.0; note `aws s3
 presign` is GET-only and must not be used for the PUT probe). Fix:
-upgrade to a fixed
-server build; only if query auth is proven broken, opt the destination
-into `upload_mode: direct` (see the doc's warnings first).
+upgrade to a fixed server build; only if the control test proves BARE
+query auth broken, opt the destination into `upload_mode: direct`, which
+sends the destination's full, long-lived S3 key pair to the agent with
+every job (see the doc's warnings first; rotate keys if exposure is
+suspected).
 
 ## License
 
