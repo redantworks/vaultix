@@ -75,6 +75,177 @@ func TestFilesystemExcludeWins(t *testing.T) {
 	assert.Empty(t, listTarZstd(t, buf.Bytes()))
 }
 
+func TestFilesystemExcludeRelativeStats(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "stats", "sub"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "stats", "a.txt"), []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "stats", "sub", "b.txt"), []byte("b"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "data"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "f.txt"), []byte("f"), 0o644))
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"stats/*"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/keep.txt")
+	assert.Contains(t, entries, base+"/data/f.txt")
+	assert.NotContains(t, entries, base+"/stats/a.txt")
+	assert.NotContains(t, entries, base+"/stats/sub/b.txt", "stats/* prunes the whole subtree, however deep")
+}
+
+func TestFilesystemExcludeBaseNameAtAnyDepth(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "cache.bin"), []byte("c0"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "sub"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "sub", "cache.bin"), []byte("c1"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o644))
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"cache.bin"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/keep.txt")
+	assert.NotContains(t, entries, base+"/cache.bin")
+	assert.NotContains(t, entries, base+"/sub/cache.bin", "bare names match at any depth")
+}
+
+func TestFilesystemNestedIncludeDescends(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "nested"), 0o755))
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "other"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "nested", "a.db"), []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "other", "b.db"), []byte("b"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "top.txt"), []byte("top"), 0o644))
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Include: []string{"data/nested/*"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/data/nested/a.db")
+	assert.NotContains(t, entries, base+"/data/other/b.db")
+	assert.NotContains(t, entries, base+"/top.txt")
+}
+
+func TestFilesystemExcludePrecedenceOverRelativeInclude(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "docs"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "keep.txt"), []byte("k"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "draft.txt"), []byte("d"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "other.log"), []byte("o"), 0o644))
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{
+		Include: []string{"*.txt"},
+		Exclude: []string{"docs/draft.txt"},
+	}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/docs/keep.txt")
+	assert.NotContains(t, entries, base+"/docs/draft.txt", "exclude wins over include")
+	assert.NotContains(t, entries, base+"/other.log")
+}
+
+func TestFilesystemDoublestarRecursiveExclude(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "sub", "deep"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "b.txt"), []byte("b"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "other.txt"), []byte("o"), 0o644))
+
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"data/**"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/other.txt")
+	assert.NotContains(t, entries, base+"/data/a.txt")
+	assert.NotContains(t, entries, base+"/data/sub/b.txt")
+	assert.NotContains(t, entries, base+"/data/sub/deep/c.txt", "data/** spans multiple levels")
+}
+
+func TestFilesystemDoublestarSpansMidTree(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "sub", "deep"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "keep.log"), []byte("k"), 0o644))
+
+	// ** crosses directories without pruning the top: only the deep .txt goes.
+	var buf bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"**/deep/*.txt"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	base := filepath.Base(root)
+	assert.Contains(t, entries, base+"/data/a.txt")
+	assert.Contains(t, entries, base+"/data/sub/deep/keep.log")
+	assert.NotContains(t, entries, base+"/data/sub/deep/c.txt")
+}
+
+func TestFilesystemDoublestarIncludeDescends(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "sub", "deep"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "other.txt"), []byte("o"), 0o644))
+	base := filepath.Base(root)
+
+	var scoped bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &scoped, root, FilesystemOptions{Include: []string{"data/**/*.txt"}}, 1)
+	require.NoError(t, err)
+	entries := listTarZstd(t, scoped.Bytes())
+	assert.Contains(t, entries, base+"/data/a.txt")
+	assert.Contains(t, entries, base+"/data/sub/deep/c.txt")
+	assert.NotContains(t, entries, base+"/other.txt")
+
+	var anywhere bytes.Buffer
+	_, err = BackupFilesystem(context.Background(), &anywhere, root, FilesystemOptions{Include: []string{"**/*.txt"}}, 1)
+	require.NoError(t, err)
+	entries = listTarZstd(t, anywhere.Bytes())
+	assert.Contains(t, entries, base+"/data/a.txt")
+	assert.Contains(t, entries, base+"/data/sub/deep/c.txt")
+	assert.Contains(t, entries, base+"/other.txt", "leading ** reaches every directory")
+}
+
+func TestFilesystemSingleFileMatchesBaseName(t *testing.T) {
+	root := t.TempDir()
+	p := filepath.Join(root, "report.txt")
+	require.NoError(t, os.WriteFile(p, []byte("r"), 0o644))
+
+	var excluded bytes.Buffer
+	_, err := BackupFilesystem(context.Background(), &excluded, p, FilesystemOptions{Exclude: []string{"report.txt"}}, 1)
+	require.NoError(t, err)
+	assert.Empty(t, listTarZstd(t, excluded.Bytes()), "single-file selector matches its base name")
+
+	var included bytes.Buffer
+	_, err = BackupFilesystem(context.Background(), &included, p, FilesystemOptions{Include: []string{"*.txt"}}, 1)
+	require.NoError(t, err)
+	assert.Contains(t, listTarZstd(t, included.Bytes()), "report.txt")
+}
+
+func TestDockerVolumeExcludeRelativeStats(t *testing.T) {
+	data := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(data, "keep.txt"), []byte("k"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(data, "stats"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(data, "stats", "a.txt"), []byte("a"), 0o644))
+	resolver := stubVolumeResolver{vol: DiscoveredVolume{
+		Name: "vol", Driver: "local", Mountpoint: data,
+	}}
+	var buf bytes.Buffer
+	_, err := BackupDockerVolume(t.Context(), &buf, "vol", DockerVolumeOptions{
+		Exclude: []string{"stats/*"},
+	}, 1, resolver)
+	require.NoError(t, err)
+	entries := listTarZstd(t, buf.Bytes())
+	assert.Contains(t, entries, "keep.txt")
+	assert.NotContains(t, entries, "stats/a.txt")
+}
+
 func TestFilesystemSymlinkPolicies(t *testing.T) {
 	root := writeTestTree(t)
 	base := filepath.Base(root)

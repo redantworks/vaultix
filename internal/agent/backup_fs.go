@@ -19,10 +19,17 @@ const (
 )
 
 // FilesystemOptions configures a host_filesystem target backup.
+//
+// Include/Exclude are glob patterns matched against the path relative to
+// the selector root ("stats/*", "data/nested/a.db"), plus the bare base
+// name at any depth ("cache.bin"). A bare "*" never crosses "/"; a "**"
+// segment crosses any number of directories ("data/**" is the whole
+// subtree, "**/*.log" matches at any depth). Empty include means
+// everything; exclude wins over include.
 type FilesystemOptions struct {
-	Include []string // glob patterns (path.Match); empty = everything
-	Exclude []string // glob patterns; exclude wins
-	Symlink string   // preserve (default) | follow | skip
+	Include []string
+	Exclude []string
+	Symlink string // preserve (default) | follow | skip
 }
 
 // ParseFilesystemOptions decodes target options. Unknown keys are ignored;
@@ -103,7 +110,10 @@ func writeFSTar(ctx context.Context, tw *tar.Writer, root string, opts Filesyste
 	}
 	var st fsStats
 	if !info.IsDir() {
-		if err := addFSEntry(tw, root, info, filepath.Base(root), opts, &st); err != nil {
+		// Single-file selector: the tar name and the match name are both
+		// the base name, so "report.txt" and "*.txt" match it.
+		name := filepath.Base(root)
+		if err := addFSEntry(tw, root, info, name, name, opts, &st); err != nil {
 			return st.bytesRead, err
 		}
 		return st.bytesRead, nil
@@ -123,18 +133,24 @@ func writeFSTar(ctx context.Context, tw *tar.Writer, root string, opts Filesyste
 		if rel == "." {
 			return nil
 		}
+		// The tar entry keeps the "<base>/<rel>" shape, but globs match
+		// the selector-relative path so "stats/*" excludes "<root>/stats".
 		arcName := filepath.ToSlash(filepath.Join(base, rel))
+		matchName := filepath.ToSlash(rel)
 		fi, err := d.Info()
 		if err != nil {
 			return fmt.Errorf("agent: fs backup: stat %s: %w", path, err)
 		}
-		return addFSEntry(tw, path, fi, arcName, opts, &st)
+		return addFSEntry(tw, path, fi, arcName, matchName, opts, &st)
 	})
 	return st.bytesRead, err
 }
 
-func addFSEntry(tw *tar.Writer, path string, fi fs.FileInfo, arcName string, opts FilesystemOptions, st *fsStats) error {
-	if !matchGlobs(arcName, fi.IsDir(), opts.Include, opts.Exclude) {
+// addFSEntry filters one path through the globs and archives it. arcName
+// is the tar entry name; matchName is the selector-relative path the
+// globs match against (identical for docker volumes and single files).
+func addFSEntry(tw *tar.Writer, path string, fi fs.FileInfo, arcName, matchName string, opts FilesystemOptions, st *fsStats) error {
+	if !matchGlobs(matchName, fi.IsDir(), opts.Include, opts.Exclude) {
 		if fi.IsDir() {
 			return filepath.SkipDir
 		}
@@ -230,12 +246,12 @@ func addSymlinkEntry(tw *tar.Writer, path string, fi fs.FileInfo, arcName, polic
 	}
 }
 
-// matchGlobs reports whether arcName passes include/exclude filtering.
-// Patterns use path.Match against the full archive name and the base name;
-// exclude wins over include.
-func matchGlobs(arcName string, isDir bool, include, exclude []string) bool {
+// matchGlobs reports whether matchName (the selector-relative path)
+// passes include/exclude filtering. Patterns match the relative path and
+// the base name; exclude wins over include.
+func matchGlobs(matchName string, isDir bool, include, exclude []string) bool {
 	for _, pat := range exclude {
-		if globMatch(pat, arcName, isDir) {
+		if globMatch(pat, matchName, isDir) {
 			return false
 		}
 	}
@@ -245,24 +261,24 @@ func matchGlobs(arcName string, isDir bool, include, exclude []string) bool {
 	// Directories on the way to an included file must be kept so the walk
 	// descends; a dir passes when any include pattern could match below it.
 	for _, pat := range include {
-		if globMatch(pat, arcName, isDir) {
+		if globMatch(pat, matchName, isDir) {
 			return true
 		}
-		if isDir && maybeBelow(pat, arcName) {
+		if isDir && maybeBelow(pat, matchName) {
 			return true
 		}
 	}
 	return false
 }
 
-func globMatch(pat, arcName string, isDir bool) bool {
-	for _, cand := range []string{arcName, filepath.Base(arcName)} {
-		if ok, _ := filepath.Match(pat, cand); ok {
+func globMatch(pat, matchName string, isDir bool) bool {
+	for _, cand := range []string{matchName, filepath.Base(matchName)} {
+		if matchPattern(pat, cand) {
 			return true
 		}
 		// "dir/*" style patterns also match the dir itself.
 		if isDir {
-			if ok, _ := filepath.Match(pat, cand+"/x"); ok {
+			if matchPattern(pat, cand+"/x") {
 				return true
 			}
 		}
@@ -270,10 +286,57 @@ func globMatch(pat, arcName string, isDir bool) bool {
 	return false
 }
 
-// maybeBelow reports whether pattern pat might match something under dir.
-// It treats the pattern's literal prefix (up to the first meta char) as a
-// path hint: if dir is that hint or an ancestor of it, descend.
+// matchPattern matches pat against a slash-separated path. A "**" segment
+// crosses any number of directories; every other segment uses
+// filepath.Match, where "*" never crosses "/".
+func matchPattern(pat, s string) bool {
+	if !strings.Contains(pat, "**") {
+		ok, _ := filepath.Match(pat, s)
+		return ok
+	}
+	return matchSegments(strings.Split(pat, "/"), strings.Split(s, "/"))
+}
+
+// matchSegments matches split pattern segments against split path
+// segments. A segment that is exactly "**" matches zero or more path
+// segments; "**" inside a larger segment is just two "*" wildcards.
+func matchSegments(pat, s []string) bool {
+	if len(pat) == 0 {
+		return len(s) == 0
+	}
+	if pat[0] == "**" {
+		if matchSegments(pat[1:], s) {
+			return true
+		}
+		return len(s) > 0 && matchSegments(pat, s[1:])
+	}
+	if len(s) == 0 {
+		return false
+	}
+	ok, _ := filepath.Match(pat[0], s[0])
+	if !ok {
+		return false
+	}
+	return matchSegments(pat[1:], s[1:])
+}
+
+// maybeBelow reports whether pattern pat might match something under dir
+// (a selector-relative directory). It treats the pattern's literal prefix
+// (up to the first meta char) as a path hint: if dir is that hint or an
+// ancestor of it, descend. Patterns without "/" match base names at any
+// depth, so they always descend; "**" spans directories, so anything at
+// or under its prefix descends too.
 func maybeBelow(pat, dir string) bool {
+	if !strings.Contains(pat, "/") {
+		return true
+	}
+	if idx := strings.Index(pat, "**"); idx >= 0 {
+		prefix := strings.TrimSuffix(pat[:idx], "/")
+		if prefix == "" || strings.ContainsAny(prefix, "*?[\\") {
+			return true
+		}
+		return dir == prefix || strings.HasPrefix(prefix, dir+"/") || strings.HasPrefix(dir, prefix+"/")
+	}
 	meta := strings.IndexAny(pat, "*?[\\")
 	literal := pat
 	if meta >= 0 {
