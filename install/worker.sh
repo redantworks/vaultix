@@ -154,9 +154,12 @@ if ! id vaultix >/dev/null 2>&1; then
 fi
 mkdir -p /etc/vaultix /var/lib/vaultix/work
 chown vaultix:vaultix /var/lib/vaultix /var/lib/vaultix/work
-# Self-update support: the agent service user must own its binary to swap
-# it on manager orders (the systemd unit also allowlists this path).
-chown vaultix:vaultix /usr/local/bin/vaultix-agent
+# Root-owned by design: the service runs as root and self-update swaps
+# this file in-process, so vaultix ownership is unnecessary — and it would
+# let a non-root account replace code that root executes. Explicit (not
+# just the install default) so re-runs repair hosts set up by older
+# installers.
+chown root:root /usr/local/bin/vaultix-agent
 
 # --- redeem the enroll token ---------------------------------------------------
 # POST /api/agent/enroll {"token","hostname","os","architecture"} -> 201 {"agent_id","token",...}.
