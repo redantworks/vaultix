@@ -25,10 +25,19 @@ import (
 
 // Capability names advertised to the manager (see requiredCapabilities in
 // internal/usecase/job: "docker" gates docker targets, "mssql" gates mssql
-// targets; every other target type is always eligible).
+// targets; every other target type is always eligible). The manager also
+// refuses filtered jobs for agents missing "relative-globs" (see
+// filterCapability in cmd/manager); that spelling is guarded by
+// TestFilterCapabilityMatchesAgent.
 const (
 	CapabilityDocker = "docker"
 	CapabilityMSSQL  = "mssql"
+	// CapabilityRelativeGlobs advertises selector-relative include/exclude
+	// filtering with the corrected matcher: anchored path patterns,
+	// segment-wise descent, and directory coverage for includes. Every
+	// agent build advertises it; agents predating it must not run
+	// filtered jobs.
+	CapabilityRelativeGlobs = "relative-globs"
 )
 
 // mssqlProbeTimeout bounds the `sqlcmd -?` version probe so capability
@@ -207,22 +216,21 @@ func SQLCmdAvailable() bool { return sqlcmdAvailable() }
 // detectCapabilities is the pure core of DetectCapabilities (seam for
 // deterministic tests).
 func detectCapabilities(dockerEnabled, sqlcmdPresent bool) []string {
-	var out []string
+	out := []string{CapabilityRelativeGlobs}
 	if dockerEnabled {
 		out = append(out, CapabilityDocker)
 	}
 	if sqlcmdPresent {
 		out = append(out, CapabilityMSSQL)
 	}
-	if len(out) == 0 {
-		return nil
-	}
 	return out
 }
 
-// DetectCapabilities computes the heartbeat capability advertisement: "docker"
-// when Docker integration is enabled, "mssql" when sqlcmd probed present.
-// Nil (no row update by the manager) when nothing is detected.
+// DetectCapabilities computes the heartbeat capability advertisement:
+// always "relative-globs" (selector-relative include/exclude filtering),
+// plus "docker" when Docker integration is enabled and "mssql" when
+// sqlcmd probed present. Never nil: every heartbeat refreshes the
+// manager's stored set.
 func DetectCapabilities(dockerEnabled bool) []string {
 	return detectCapabilities(dockerEnabled, SQLCmdAvailable())
 }
