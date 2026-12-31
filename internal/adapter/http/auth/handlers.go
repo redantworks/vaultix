@@ -79,7 +79,9 @@ func (h *handler) oidcStart(w http.ResponseWriter, r *http.Request) {
 func (h *handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	providerID, code, state := q.Get("provider"), q.Get("code"), q.Get("state")
-	if providerID == "" || code == "" || state == "" {
+	// provider is optional: bare redirect URIs only get code+state back
+	// from the IdP, and the service resolves the provider from state.
+	if code == "" || state == "" {
 		h.auditCallback(r, providerID, "missing_parameters")
 		writeError(w, http.StatusBadRequest, "validation", "callback is missing required parameters")
 		return
