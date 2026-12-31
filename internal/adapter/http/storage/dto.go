@@ -19,7 +19,9 @@ type DestinationRequest struct {
 	Prefix        string `json:"prefix" validate:"omitempty,max=256"`
 	CredentialRef string `json:"credential_ref" validate:"omitempty,max=128"`
 	UsePathStyle  bool   `json:"use_path_style"`
-	// UploadMode is "presigned" (default, may be omitted) or "direct".
+	// UploadMode is "presigned" or "direct" and may be omitted: create
+	// defaults an omitted mode to "presigned", while update keeps the
+	// stored mode.
 	// WARNING: "direct" is the explicit per-destination opt-in exception to
 	// PRD §7.12 "never expose long-lived creds to agents": every polled job
 	// hands the destination's full S3 access-key pair to the agent. Use it

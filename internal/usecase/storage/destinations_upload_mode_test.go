@@ -86,6 +86,75 @@ func TestUploadModeUpdate(t *testing.T) {
 	assert.Equal(t, domain.UploadModeDirect, got.UploadMode)
 }
 
+func TestUploadModeUpdateOmittedKeepsDirect(t *testing.T) {
+	svc, _, _, _ := testService()
+	ctx := context.Background()
+	direct, err := svc.CreateDestination(ctx, CreateDestinationInput{
+		Name: "r", Bucket: "r-bucket", UploadMode: domain.UploadModeDirect,
+	})
+	require.NoError(t, err)
+
+	// An omitted (or blank) mode keeps the stored direct opt-in instead
+	// of resetting it to presigned.
+	for _, omitted := range []domain.UploadMode{"", "   "} {
+		updated, err := svc.UpdateDestination(ctx, UpdateDestinationInput{
+			ID: direct.ID, Name: "r", Bucket: "r-bucket", UploadMode: omitted,
+		})
+		require.NoError(t, err, "mode %q", omitted)
+		assert.Equal(t, domain.UploadModeDirect, updated.UploadMode, "mode %q", omitted)
+	}
+	got, err := svc.GetDestination(ctx, direct.ID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.UploadModeDirect, got.UploadMode)
+}
+
+func TestUploadModeUpdateExplicitSwitchBackToPresigned(t *testing.T) {
+	svc, _, _, _ := testService()
+	ctx := context.Background()
+	direct, err := svc.CreateDestination(ctx, CreateDestinationInput{
+		Name: "r", Bucket: "r-bucket", UploadMode: domain.UploadModeDirect,
+	})
+	require.NoError(t, err)
+
+	updated, err := svc.UpdateDestination(ctx, UpdateDestinationInput{
+		ID: direct.ID, Name: "r", Bucket: "r-bucket", UploadMode: domain.UploadModePresigned,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, domain.UploadModePresigned, updated.UploadMode)
+
+	got, err := svc.GetDestination(ctx, direct.ID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.UploadModePresigned, got.UploadMode)
+}
+
+func TestUploadModeUpdateLegacyEmptyMode(t *testing.T) {
+	svc, repo, _, _ := testService()
+	ctx := context.Background()
+	// Legacy rows predate upload_mode and store an empty value; seed one
+	// directly so create-time normalization cannot fill it in.
+	require.NoError(t, repo.CreateDestination(ctx, &domain.StorageDestination{
+		ID: "legacy-1", Name: "l", Bucket: "l-bucket",
+	}))
+
+	// An omitted mode normalizes the legacy empty value to presigned.
+	updated, err := svc.UpdateDestination(ctx, UpdateDestinationInput{
+		ID: "legacy-1", Name: "l", Bucket: "l-bucket",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, domain.UploadModePresigned, updated.UploadMode)
+
+	got, err := svc.GetDestination(ctx, "legacy-1")
+	require.NoError(t, err)
+	assert.Equal(t, domain.UploadModePresigned, got.UploadMode)
+
+	// An explicit mode still applies to a legacy row.
+	updated, err = svc.UpdateDestination(ctx, UpdateDestinationInput{
+		ID: "legacy-1", Name: "l", Bucket: "l-bucket", UploadMode: domain.UploadModeDirect,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, domain.UploadModeDirect, updated.UploadMode)
+}
+
 func TestUploadModeDomainValidation(t *testing.T) {
 	// Legacy zero value validates (reads normalize it); garbage does not.
 	require.NoError(t, domain.StorageDestination{Name: "n", Bucket: "b-bucket"}.Validate())
