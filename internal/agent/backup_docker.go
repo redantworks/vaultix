@@ -118,7 +118,8 @@ func writeDockerTar(ctx context.Context, tw *tar.Writer, volumeName string, opts
 		return 0, fmt.Errorf("agent: docker backup: stat mountpoint %s: %w", vol.Mountpoint, err)
 	}
 	if !info.IsDir() {
-		if err := addFSEntry(tw, vol.Mountpoint, info, filepath.Base(vol.Mountpoint), fsOpts, &st); err != nil {
+		name := filepath.Base(vol.Mountpoint)
+		if err := addFSEntry(tw, vol.Mountpoint, info, name, name, fsOpts, &st); err != nil {
 			return st.bytesRead, err
 		}
 		return st.bytesRead, nil
@@ -141,7 +142,10 @@ func writeDockerTar(ctx context.Context, tw *tar.Writer, volumeName string, opts
 		if err != nil {
 			return fmt.Errorf("agent: docker backup: stat %s: %w", path, err)
 		}
-		return addFSEntry(tw, path, fi, filepath.ToSlash(rel), fsOpts, &st)
+		// Docker entries are already selector-relative, so the tar name
+		// and the match name are the same.
+		name := filepath.ToSlash(rel)
+		return addFSEntry(tw, path, fi, name, name, fsOpts, &st)
 	})
 	return st.bytesRead, err
 }

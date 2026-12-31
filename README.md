@@ -77,6 +77,7 @@ under [Dev quickstart](#dev-quickstart).
 - `PRD.md` — product requirements
 - `docs/TECH_SPEC.md` — layout, libraries, bootstrap (authoritative)
 - `docs/DESIGN.md` — design system (primary color red)
+- `docs/FILESYSTEM_PATTERNS.md` — host filesystem include/exclude glob semantics
 
 ## Layout
 
@@ -301,19 +302,70 @@ documented above.
 
 ## Troubleshooting
 
+**Self-update fails with `update: stage binary: ... read-only file system` (Linux, installs older than v0.4.4).**
+Installs older than v0.4.4 ship a systemd unit that sandboxes `/usr/local/bin`
+(`User=vaultix` with `ProtectSystem=strict` and only a file-level `ReadWritePaths`
+entry for the binary), so the agent cannot stage its new binary — and self-update
+cannot repair these hosts itself. While no job is running, repair manually with the
+unit and the binary from v0.4.4 or newer: v0.4.4 is the first release whose unit runs
+as `User=root` without filesystem sandboxing, so take both files from the same
+release tag at v0.4.4 or newer — never reuse the unit from the old broken install.
+Replace `/etc/systemd/system/vaultix-agent.service`, e.g. `curl -fsSL -o
+/etc/systemd/system/vaultix-agent.service
+https://raw.githubusercontent.com/redantworks/vaultix/vX.Y.Z/deploy/agent/vaultix-agent.service`
+with `vX.Y.Z` at v0.4.4 or newer, then confirm the downloaded file says `User=root`
+before changing any ownership (`grep -E '^User=root'
+/etc/systemd/system/vaultix-agent.service` must match — if it still says
+`User=vaultix` you fetched the old unit, and the `chown root:root` step below would
+leave the agent unable to read its mode-600 config). Check `systemctl cat
+vaultix-agent` for drop-ins that set `ProtectSystem`, `ReadWritePaths` or `User` and
+remove them. Reinstalling the binary is required, not optional: the old binary was
+writable by the `vaultix` user and is about to run as root, so replace it with a
+verified copy from the same release. Do not write over the running binary directly
+(`curl -o` or `cp` onto it fails with "Text file busy"); download to a temporary
+directory, verify the checksum, then install (use `amd64` or `arm64` to match the
+host):
+
+```bash
+TAG=vX.Y.Z   # v0.4.4 or newer, same tag as the unit above
+ARCH=amd64   # or arm64
+TMP=$(mktemp -d)
+curl -fsSL -o "$TMP/vaultix-agent-linux-$ARCH" \
+  "https://github.com/redantworks/vaultix/releases/download/$TAG/vaultix-agent-linux-$ARCH"
+curl -fsSL -o "$TMP/sha256sums.txt" \
+  "https://github.com/redantworks/vaultix/releases/download/$TAG/sha256sums.txt"
+(cd "$TMP" && grep -F " vaultix-agent-linux-$ARCH" sha256sums.txt | sha256sum -c -)
+install -o root -g root -m 0755 "$TMP/vaultix-agent-linux-$ARCH" /usr/local/bin/vaultix-agent
+```
+
+Then run `chown root:root /usr/local/bin/vaultix-agent /etc/vaultix/agent.yaml`, then
+`systemctl daemon-reload && systemctl restart vaultix-agent`. The other route is
+re-running `worker.sh`, which needs a fresh single-use enroll token; released
+`worker.sh` scripts through v0.7.0 use `systemctl enable --now` and do not restart an
+already-running service, so follow with `systemctl daemon-reload && systemctl restart
+vaultix-agent` to apply the new unit (and `chown root:root
+/usr/local/bin/vaultix-agent /etc/vaultix/agent.yaml`, since released scripts still
+leave those files vaultix-owned).
+
 **Uploads fail with `403`, but `aws s3 cp` works.** Strict SigV4 servers
 (RustFS 1.0.0, AWS S3) correctly reject presigned PUTs carrying an
 unsigned `x-amz-*` header — pre-fix Vaultix agents sent
 `x-amz-meta-checksum` unsigned, so every upload failed while header auth
-worked. See [docs/RUSTFS.md](docs/RUSTFS.md): upgrade Vaultix (agent +
-manager) first — checksum-signed grants fix it with no config change.
-Only if the doc's control test proves BARE query auth broken (a
-boto3-minted bare presigned PUT + `curl -X PUT` returns `HTTP 403` —
-not reproducible on RustFS 1.0.0; note `aws s3 presign` is GET-only and
-must not be used for the PUT probe), opt the destination into
-`upload_mode: direct`, which sends the destination's full, long-lived S3
-key pair to the agent with every job (see the doc's warnings first;
-rotate keys if exposure is suspected).
+worked. Affected RustFS builds (reported: 1.0.0) were also reported to
+reject all SigV4 presigned-URL PUTs server-side with `403
+SignatureDoesNotMatch` — see [docs/RUSTFS.md](docs/RUSTFS.md). Upgrade
+Vaultix (agent + manager) first — checksum-signed grants fix the
+unsigned-header case with no config change. Prove any remaining
+server-side case with the doc's control test: `aws --endpoint-url
+$ENDPOINT --region us-east-1 s3 cp` (positive control, expect success),
+then a boto3-minted bare presigned PUT + `curl -X PUT` (expect `HTTP
+403` on affected servers — not reproducible on RustFS 1.0.0; note `aws s3
+presign` is GET-only and must not be used for the PUT probe). Fix:
+upgrade to a fixed server build; only if the control test proves BARE
+query auth broken, opt the destination into `upload_mode: direct`, which
+sends the destination's full, long-lived S3 key pair to the agent with
+every job (see the doc's warnings first; rotate keys if exposure is
+suspected).
 
 ## License
 

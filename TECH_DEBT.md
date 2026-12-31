@@ -59,11 +59,20 @@ accepted behavior gap, no fix in this batch. Revisit per item below.
   409 state guard preserves correctness (no double-apply, no lost
   terminal state), so the gap is latency-only. Revisit when adding
   cooperative cancel / mid-run checkpointing to the agent executor.
-- F6 — OIDC callback needs `?provider=` hand-embedded (deferred
-  2026-11-19): the callback URL works only when the caller
-  hand-embeds the `?provider=` query param; the RP does not derive or
-  persist the provider across the round-trip on its own. Revisit when
-  hardening OIDC (state/nonce store, multi-provider routing).
+- [resolved 2026-12-31, fix/oidc-bare-callback] F6 — OIDC callback
+  needed `?provider=` hand-embedded (deferred 2026-11-19): the
+  callback required the `provider` query param, but the IdP only
+  appends `code`+`state` to a bare redirect URI, so logins failed
+  with `callback is missing required parameters`. The service now
+  resolves the provider from the pending login looked up by `state`
+  (`CompleteOIDCLogin` treats the param as optional and rejects a
+  mismatched one), and the HTTP callback only requires
+  `code`+`state`. `VAULTIX_OIDC_REDIRECT_URL` should be the bare
+  callback URL (`https://<manager>/api/auth/oidc/callback`) and must
+  match exactly what is registered at the IdP; previously registered
+  `?provider=<id>` redirect URIs still work for that one provider.
+  Covered by `TestOIDCBareRedirectURIEndToEnd` (bare round trip plus
+  the legacy provider-param round trip).
 - F7 — Failed success-reports are never retried (deferred 2026-11-19):
   if the agent's terminal success report POST fails (manager down,
   network blip), the job stays non-terminal server-side even though

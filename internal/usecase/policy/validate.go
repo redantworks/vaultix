@@ -73,6 +73,14 @@ func validateTarget(in TargetInput) error {
 			if strings.TrimSpace(p) == "" {
 				return fmt.Errorf("%w: include/exclude patterns must not be blank", domain.ErrValidation)
 			}
+			if trimmed := strings.TrimSpace(p); strings.HasPrefix(trimmed, "/") || strings.HasSuffix(trimmed, "/") {
+				if fixed := strings.Trim(trimmed, "/"); fixed != "" {
+					return fmt.Errorf("%w: include/exclude pattern %q must be relative to the selector root without leading or trailing slashes (write %q)",
+						domain.ErrValidation, p, fixed)
+				}
+				return fmt.Errorf("%w: include/exclude pattern %q must be relative to the selector root without leading or trailing slashes",
+					domain.ErrValidation, p)
+			}
 			if _, err := path.Match(p, ""); err != nil {
 				return fmt.Errorf("%w: invalid glob pattern %q: %v", domain.ErrValidation, p, err)
 			}

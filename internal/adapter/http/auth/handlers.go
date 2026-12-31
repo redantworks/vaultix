@@ -79,15 +79,24 @@ func (h *handler) oidcStart(w http.ResponseWriter, r *http.Request) {
 func (h *handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	providerID, code, state := q.Get("provider"), q.Get("code"), q.Get("state")
-	if providerID == "" || code == "" || state == "" {
+	// provider is optional: bare redirect URIs only get code+state back
+	// from the IdP, and the service resolves the provider from state.
+	// It is still passed through so ?provider=<id> redirect URIs work.
+	if state == "" {
 		h.auditCallback(r, providerID, "missing_parameters")
 		writeError(w, http.StatusBadRequest, "validation", "callback is missing required parameters")
 		return
 	}
 	if errParam := q.Get("error"); errParam != "" {
 		// User denied access (or IdP error): actionable message + audit.
+		// Checked before code: IdP error redirects carry no code.
 		h.auditCallback(r, providerID, "idp_error:"+sanitizedOIDCError(errParam))
 		writeError(w, http.StatusBadRequest, "oidc_callback", "sign-in was not completed ("+sanitizedOIDCError(errParam)+"); please try again or contact your administrator")
+		return
+	}
+	if code == "" {
+		h.auditCallback(r, providerID, "missing_parameters")
+		writeError(w, http.StatusBadRequest, "validation", "callback is missing required parameters")
 		return
 	}
 	res, err := h.auth.CompleteOIDCLogin(r.Context(), providerID, state, code, h.oidcCB, clientIP(r), userAgent(r))

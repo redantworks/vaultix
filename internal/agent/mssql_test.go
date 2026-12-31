@@ -75,10 +75,10 @@ func TestProbeSQLCmdFailingBinary(t *testing.T) {
 }
 
 func TestDetectCapabilitiesMatrix(t *testing.T) {
-	assert.Nil(t, detectCapabilities(false, false))
-	assert.Equal(t, []string{"docker"}, detectCapabilities(true, false))
-	assert.Equal(t, []string{"mssql"}, detectCapabilities(false, true))
-	assert.Equal(t, []string{"docker", "mssql"}, detectCapabilities(true, true))
+	assert.Equal(t, []string{"relative-globs"}, detectCapabilities(false, false))
+	assert.Equal(t, []string{"relative-globs", "docker"}, detectCapabilities(true, false))
+	assert.Equal(t, []string{"relative-globs", "mssql"}, detectCapabilities(false, true))
+	assert.Equal(t, []string{"relative-globs", "docker", "mssql"}, detectCapabilities(true, true))
 }
 
 func TestHeartbeatSendsCapabilities(t *testing.T) {
@@ -96,7 +96,7 @@ func TestHeartbeatLeavesCapabilitiesNilByDefault(t *testing.T) {
 	_, err := r.Beat(context.Background())
 	require.NoError(t, err)
 	require.Len(t, stub.Heartbeats, 1)
-	assert.Nil(t, stub.Heartbeats[0].Capabilities, "unset capabilities must stay nil so the manager keeps its stored set")
+	assert.Nil(t, stub.Heartbeats[0].Capabilities, "unset capabilities stay nil on the wire; the manager treats a capability-less beat as an empty set")
 }
 
 func TestMSSQLBackupTSQLExact(t *testing.T) {

@@ -72,14 +72,19 @@ func (s *Service) StartOIDCLogin(ctx context.Context, providerID, redirectURI st
 // CompleteOIDCLogin validates the callback and issues a Manager session.
 // Claim refresh runs on every login: group mapping is recomputed and the
 // user's roles are replaced, so IdP removals take effect at next login.
+//
+// providerID is optional: the pending login looked up by state carries the
+// authoritative provider. A non-empty providerID that differs from it is
+// rejected as a state mismatch (backwards compatible with redirect URIs
+// that preserve the provider query param).
 func (s *Service) CompleteOIDCLogin(ctx context.Context, providerID, state, code, redirectURI, ip, userAgent string) (*LoginResult, error) {
 	pend, ok := s.popPending(state)
 	if !ok {
 		_ = s.record(ctx, AuditEvent{Action: "auth.oidc.callback", Target: providerID, IP: ip, Result: "denied", Detail: "bad_state"})
 		return nil, ErrInvalidState
 	}
-	if pend.providerID != providerID || !pend.validRedirect(redirectURI) {
-		_ = s.record(ctx, AuditEvent{Action: "auth.oidc.callback", Target: providerID, IP: ip, Result: "denied", Detail: "state_mismatch"})
+	if (providerID != "" && providerID != pend.providerID) || !pend.validRedirect(redirectURI) {
+		_ = s.record(ctx, AuditEvent{Action: "auth.oidc.callback", Target: pend.providerID, IP: ip, Result: "denied", Detail: "state_mismatch"})
 		return nil, ErrInvalidState
 	}
 	prov, err := s.providers.GetProvider(ctx, pend.providerID)

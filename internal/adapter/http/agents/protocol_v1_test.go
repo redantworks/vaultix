@@ -111,7 +111,7 @@ func TestPollShapeEncryptionAndCancelled(t *testing.T) {
 	r, jobs, _, _ := v1Router()
 	jobs.jobs = []QueuedJob{{
 		ID: "j1", PolicyID: "p1", PolicyVersion: 3, Kind: "filesystem",
-		Targets: []JobTarget{{Type: "host_filesystem", Selector: "/data", Options: map[string]string{}}},
+		Targets: []JobTarget{{Type: "host_filesystem", Selector: "/data", Options: map[string]any{}}},
 		State:   "assigned", Attempt: 1,
 		Encryption: JobEncryption{Enabled: true, KeyRef: "enc-1", KeyB64: "a2V5"},
 	}}

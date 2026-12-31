@@ -19,7 +19,10 @@ type HeartbeatInput struct {
 	DiskFreeBytes   *uint64
 	RunningJobs     int
 	DockerAvailable bool
-	// Capabilities replaces the advertised set when non-nil.
+	// Capabilities is the authoritative advertised set: every heartbeat
+	// replaces the stored set, and a report with none (nil or empty)
+	// clears it. Pre-change agents omit the field, so a downgrade must
+	// not inherit a stale set (e.g. "relative-globs") it no longer honors.
 	Capabilities []string
 }
 
@@ -86,9 +89,11 @@ func (s *Service) Heartbeat(ctx context.Context, in HeartbeatInput) (*HeartbeatR
 	if in.DiskFreeBytes != nil {
 		ag.DiskFreeBytes = in.DiskFreeBytes
 	}
-	if in.Capabilities != nil {
-		ag.Capabilities = append([]string(nil), in.Capabilities...)
-	}
+	// Capabilities are authoritative on every beat (never sticky): a report
+	// carrying no capabilities clears the stored set. Without this, a
+	// downgraded agent (whose heartbeat omits the field) would keep a stale
+	// "relative-globs" and be dispatched filtered jobs it backs up wrongly.
+	ag.Capabilities = append([]string(nil), in.Capabilities...)
 	ag.UpdatedAt = now
 	if err := s.agents.UpdateAgent(ctx, ag); err != nil {
 		return nil, fmt.Errorf("agent: update agent presence: %w", err)

@@ -504,6 +504,50 @@ func TestHeartbeatStoresSysinfo(t *testing.T) {
 	}
 }
 
+func TestHeartbeatCapabilitiesAuthoritative(t *testing.T) {
+	svc, _, _, _ := testSetup()
+	ctx := context.Background()
+	ag, _ := enroll(t, svc)
+
+	// Upgraded agent advertises its set; the manager stores it.
+	if _, err := svc.Heartbeat(ctx, HeartbeatInput{
+		AgentID: ag.ID, Version: "1.2.0", Capabilities: []string{"relative-globs", "docker"},
+	}); err != nil {
+		t.Fatalf("heartbeat: %v", err)
+	}
+	stored, _ := svc.GetAgent(ctx, ag.ID)
+	if !stored.Agent.HasCapability("relative-globs") || !stored.Agent.HasCapability("docker") {
+		t.Fatalf("capabilities not stored: %+v", stored.Agent.Capabilities)
+	}
+
+	// Downgrade/rollback: the old build omits the field (nil via omitempty).
+	// The stored set must clear, not linger — otherwise the manager would
+	// dispatch filtered jobs the old matcher backs up wrongly.
+	if _, err := svc.Heartbeat(ctx, HeartbeatInput{AgentID: ag.ID, Version: "1.1.0"}); err != nil {
+		t.Fatalf("heartbeat: %v", err)
+	}
+	cleared, _ := svc.GetAgent(ctx, ag.ID)
+	if len(cleared.Agent.Capabilities) != 0 {
+		t.Fatalf("nil capabilities must clear the stored set, got %+v", cleared.Agent.Capabilities)
+	}
+
+	// An explicit empty list clears too.
+	if _, err := svc.Heartbeat(ctx, HeartbeatInput{
+		AgentID: ag.ID, Version: "1.2.0", Capabilities: []string{"relative-globs"},
+	}); err != nil {
+		t.Fatalf("heartbeat: %v", err)
+	}
+	if _, err := svc.Heartbeat(ctx, HeartbeatInput{
+		AgentID: ag.ID, Version: "1.2.0", Capabilities: []string{},
+	}); err != nil {
+		t.Fatalf("heartbeat: %v", err)
+	}
+	emptied, _ := svc.GetAgent(ctx, ag.ID)
+	if len(emptied.Agent.Capabilities) != 0 {
+		t.Fatalf("empty capabilities must clear the stored set, got %+v", emptied.Agent.Capabilities)
+	}
+}
+
 func TestHeartbeatValidation(t *testing.T) {
 	svc, _, _, _ := testSetup()
 	ctx := context.Background()

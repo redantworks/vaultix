@@ -238,6 +238,121 @@ func TestCompleteOIDCPendingExpiry(t *testing.T) {
 	}
 }
 
+func TestCompleteOIDCEmptyProviderIDSucceeds(t *testing.T) {
+	r := newRig(t)
+	p := r.seedProvider(t)
+	ctx := context.Background()
+	start, err := r.svc.StartOIDCLogin(ctx, p.ID, "https://app/callback")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.oidc.claims = &domain.OIDCClaims{
+		Subject: "sub-empty", Issuer: p.Issuer, Email: "empty@example.com",
+		Name: "Empty Provider", Groups: []string{"ops"},
+	}
+	res, err := r.svc.CompleteOIDCLogin(ctx, "", start.State, "code-1", "https://app/callback", "10.0.0.2", "ua")
+	if err != nil {
+		t.Fatalf("empty providerID Complete: %v", err)
+	}
+	if res.OIDCProviderID != p.ID {
+		t.Fatalf("provider = %q, want %q", res.OIDCProviderID, p.ID)
+	}
+	if res.User.Email != "empty@example.com" || res.Token == "" {
+		t.Fatalf("bad result: %+v", res.User)
+	}
+	if !r.audit.has("auth.oidc.login", "success") {
+		t.Fatal("missing OIDC success audit")
+	}
+}
+
+func TestCompleteOIDCMismatchedProviderStillFails(t *testing.T) {
+	r := newRig(t)
+	p := r.seedProvider(t)
+	other := &domain.OIDCProvider{Name: "o", Issuer: "https://o.example", ClientID: "c", Enabled: true}
+	if err := r.provs.CreateProvider(context.Background(), other); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	start, err := r.svc.StartOIDCLogin(ctx, p.ID, "https://app/callback")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.oidc.claims = &domain.OIDCClaims{Subject: "s", Issuer: p.Issuer, Email: "s@example.com", Groups: []string{"ops"}}
+	if _, err := r.svc.CompleteOIDCLogin(ctx, other.ID, start.State, "c", "https://app/callback", "", ""); !errors.Is(err, ErrInvalidState) {
+		t.Fatalf("mismatched provider err = %v, want ErrInvalidState", err)
+	}
+	// Audit target must be the pending login's provider once state is found.
+	found := false
+	for _, e := range r.audit.events {
+		if e.Action == "auth.oidc.callback" && e.Detail == "state_mismatch" {
+			found = true
+			if e.Target != p.ID {
+				t.Fatalf("mismatch audit target = %q, want pending provider %q", e.Target, p.ID)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("missing state_mismatch audit event")
+	}
+	// Consumed state cannot be replayed, even with the right (or empty) provider.
+	if _, err := r.svc.CompleteOIDCLogin(ctx, p.ID, start.State, "c", "https://app/callback", "", ""); !errors.Is(err, ErrInvalidState) {
+		t.Fatalf("replay after mismatch err = %v", err)
+	}
+}
+
+func TestCompleteOIDCEmptyProviderStateFailures(t *testing.T) {
+	t.Run("unknown state", func(t *testing.T) {
+		r := newRig(t)
+		r.seedProvider(t)
+		if _, err := r.svc.CompleteOIDCLogin(context.Background(), "", "bogus", "c", "https://app/callback", "", ""); !errors.Is(err, ErrInvalidState) {
+			t.Fatalf("unknown state err = %v", err)
+		}
+	})
+	t.Run("reused state", func(t *testing.T) {
+		r := newRig(t)
+		p := r.seedProvider(t)
+		ctx := context.Background()
+		start, err := r.svc.StartOIDCLogin(ctx, p.ID, "https://app/callback")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.oidc.claims = &domain.OIDCClaims{Subject: "s", Issuer: p.Issuer, Email: "s@example.com", Groups: []string{"ops"}}
+		if _, err := r.svc.CompleteOIDCLogin(ctx, "", start.State, "code-1", "https://app/callback", "", ""); err != nil {
+			t.Fatalf("first Complete: %v", err)
+		}
+		if _, err := r.svc.CompleteOIDCLogin(ctx, "", start.State, "code-1", "https://app/callback", "", ""); !errors.Is(err, ErrInvalidState) {
+			t.Fatalf("reused state err = %v", err)
+		}
+	})
+	t.Run("expired state", func(t *testing.T) {
+		r := newRig(t)
+		p := r.seedProvider(t)
+		ctx := context.Background()
+		start, err := r.svc.StartOIDCLogin(ctx, p.ID, "https://app/callback")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.clock.advance(6 * time.Minute)
+		r.oidc.claims = &domain.OIDCClaims{Subject: "s", Issuer: p.Issuer, Email: "s@example.com", Groups: []string{"ops"}}
+		if _, err := r.svc.CompleteOIDCLogin(ctx, "", start.State, "c", "https://app/callback", "", ""); !errors.Is(err, ErrInvalidState) {
+			t.Fatalf("expired state err = %v", err)
+		}
+	})
+	t.Run("redirect mismatch", func(t *testing.T) {
+		r := newRig(t)
+		p := r.seedProvider(t)
+		ctx := context.Background()
+		start, err := r.svc.StartOIDCLogin(ctx, p.ID, "https://app/callback")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.oidc.claims = &domain.OIDCClaims{Subject: "s", Issuer: p.Issuer, Email: "s@example.com", Groups: []string{"ops"}}
+		if _, err := r.svc.CompleteOIDCLogin(ctx, "", start.State, "c", "https://evil/cb", "", ""); !errors.Is(err, ErrInvalidState) {
+			t.Fatalf("redirect mismatch err = %v", err)
+		}
+	})
+}
+
 func TestCompleteOIDCDisabledIdentity(t *testing.T) {
 	r := newRig(t)
 	p := r.seedProvider(t)

@@ -191,6 +191,15 @@ func runAgentDaemon(ctx context.Context, configFlag string, logOut io.Writer) er
 	}
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	// First heartbeat before the poll loop: the manager gates filtered
+	// dispatch on the stored capabilities, and both loops start with a zero
+	// timer. Without this, the first poll can win the race after an upgrade
+	// and a filtered job would be failed as agent_upgrade_required even
+	// though this build supports it. A failure here only logs; the loops
+	// below retry on their own schedule.
+	if _, err := hb.Beat(ctx); err != nil {
+		log.Warn("initial heartbeat failed, loops will retry", "error", err)
+	}
 	log.Info("agent loops started",
 		"heartbeat", cfg.HeartbeatInterval.String(),
 		"poll", cfg.PollInterval.String(),
