@@ -49,7 +49,7 @@ func serve(t *testing.T, h http.HandlerFunc, method, cookie, authz string) *http
 	t.Helper()
 	req := httptest.NewRequest(method, "/api/thing", nil)
 	if cookie != "" {
-		req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: cookie})
+		req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: cookie}) //nolint:gosec // test request cookie
 	}
 	if authz != "" {
 		req.Header.Set("Authorization", authz)

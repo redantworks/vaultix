@@ -354,7 +354,7 @@ func TestBackupMSSQLNoCredentialWarns(t *testing.T) {
 	argv := fakeSQLCmd(t, nil)
 	var out bytes.Buffer
 	_, err := BackupMSSQL(context.Background(), &out, "job-legacy", 0, "appdb",
-		MSSQLOptions{User: "sa", Password: "w4rn-flat-pw"}, t.TempDir(), nil)
+		MSSQLOptions{User: "sa", Password: "w4rn-flat-pw"}, t.TempDir(), nil) //nolint:gosec // dummy password; the test asserts it never leaks
 	require.NoError(t, err, "fallback must keep working against old managers")
 	assert.Contains(t, logs.String(), "no db_credential issued")
 	assert.NotContains(t, logs.String(), "w4rn-flat-pw")

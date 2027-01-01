@@ -64,7 +64,7 @@ func TestDestinationsValidation(t *testing.T) {
 
 	_, err = svc.CreateDestination(ctx, CreateDestinationInput{Name: "e1", Bucket: "ok-bucket", Endpoint: "gopher://x"})
 	assert.ErrorIs(t, err, domain.ErrValidation)
-	_, err = svc.CreateDestination(ctx, CreateDestinationInput{Name: "e2", Bucket: "ok-bucket", Endpoint: "https://user:pw@host"})
+	_, err = svc.CreateDestination(ctx, CreateDestinationInput{Name: "e2", Bucket: "ok-bucket", Endpoint: "https://user:pw@host"}) //nolint:gosec // dummy endpoint exercising validation
 	assert.ErrorIs(t, err, domain.ErrValidation)
 	_, err = svc.CreateDestination(ctx, CreateDestinationInput{Name: "e3", Bucket: "ok-bucket", CredentialRef: "nope"})
 	assert.ErrorIs(t, err, domain.ErrValidation) // dangling credential ref

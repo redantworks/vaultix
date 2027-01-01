@@ -23,7 +23,6 @@ import (
 // GET serves them. failsFirstN PUTs fail with 500 to exercise retries.
 type fakeGrantServer struct {
 	t          *testing.T
-	mu         chan struct{}
 	store      map[string][]byte
 	putCount   atomic.Int64
 	failsFirst int64

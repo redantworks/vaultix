@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -416,7 +417,12 @@ func (p *agentDataPlane) InitMultipartUpload(ctx context.Context, agentID, jobID
 	if partSize < minMultipartPartSize || partSize > maxMultipartPartSize {
 		return "", "", nil, fmt.Errorf("%w: part_size must be 1MiB..5GiB", domain.ErrValidation)
 	}
-	numParts := int((sizeBytes + uint64(partSize) - 1) / uint64(partSize))
+	// sizeBytes is agent-reported: reject absurd values before the int
+	// conversion so a wrapped part count can never size the URL list.
+	if sizeBytes > uint64(math.MaxInt64) {
+		return "", "", nil, fmt.Errorf("%w: size %d exceeds the maximum object size", domain.ErrValidation, sizeBytes)
+	}
+	numParts := int((sizeBytes + uint64(partSize) - 1) / uint64(partSize)) //nolint:gosec // guarded above
 	if numParts < 1 {
 		numParts = 1
 	}

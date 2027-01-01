@@ -187,7 +187,7 @@ func matrixDo(t *testing.T, mux *Mux, method, target, body, cookie string) *http
 	}
 	req := httptest.NewRequest(method, target, reader)
 	if cookie != "" {
-		req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: cookie})
+		req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: cookie}) //nolint:gosec // test request cookie
 		// Cookie-authed mutations need the CSRF pass header (see middleware).
 		if method != http.MethodGet && method != http.MethodHead {
 			req.Header.Set("X-Requested-With", "XMLHttpRequest")
@@ -257,7 +257,7 @@ func TestProtocolStaysBearerAuthed(t *testing.T) {
 	// Session cookies buy nothing on the protocol: no bearer -> 401 even
 	// when a valid admin session cookie is present.
 	req := httptest.NewRequest("GET", "/api/agent/poll", nil)
-	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok-admin"})
+	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok-admin"}) //nolint:gosec // test request cookie
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusUnauthorized, rec.Code)

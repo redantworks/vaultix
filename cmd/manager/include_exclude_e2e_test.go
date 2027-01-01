@@ -154,7 +154,7 @@ func writeFilterTestTree(t *testing.T) string {
 	for _, f := range files {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("content:"+f), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("content:"+f), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 	return root
 }
@@ -197,7 +197,7 @@ func listArtifactEntries(t *testing.T, path string) map[string]struct{} {
 		}
 		require.NoError(t, err)
 		out[hdr.Name] = struct{}{}
-		_, err = io.Copy(io.Discard, tr)
+		_, err = io.Copy(io.Discard, tr) //nolint:gosec // test drains its own freshly-written artifact
 		require.NoError(t, err)
 	}
 }

@@ -25,7 +25,7 @@ func TestCSRF(t *testing.T) {
 		return rec
 	}
 	withCookie := func(r *http.Request) {
-		r.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"})
+		r.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"}) //nolint:gosec // test request cookie
 	}
 
 	// Safe methods pass with or without a cookie.

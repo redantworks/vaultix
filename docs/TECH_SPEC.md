@@ -135,6 +135,7 @@ MVP simplification: if River feels heavy on day one, start scheduling with `gith
 - `github.com/stretchr/testify` — assertions, suites, mocks (mock only boundaries, never the unit under test).
 - `github.com/testcontainers/testcontainers-go` (+ `postgres`, `minio` modules) — integration tests against real Postgres and S3.
 - Gates before submit: `go vet ./...`, `golangci-lint run` (if configured), and the repo's typecheck/lint commands.
+- Lint toolchain (local): `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0` (needs Go >= 1.26; the repo targets Go 1.27.0). CI runs `golangci/golangci-lint-action@v8` without a version pin, so keep this version in sync when CI moves; pinning CI with `with: version: v2.16.0` would keep local and CI results identical.
 
 ## 7. Bootstrap Commands
 

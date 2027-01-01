@@ -22,7 +22,7 @@ func fakeBin(t *testing.T, name, body string) (argvFile string) {
 	argvFile = filepath.Join(dir, name+".argv")
 	script := "#!/bin/sh\necho \"$@\" > " + argvFile + "\n" + body
 	p := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(p, []byte(script), 0o755))
+	require.NoError(t, os.WriteFile(p, []byte(script), 0o755)) //nolint:gosec // stub binary on test PATH must be executable
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	return argvFile
 }
@@ -134,7 +134,7 @@ func TestParseDumpOptions(t *testing.T) {
 
 // ---------- issued db_credential (F2) ----------
 
-const testIssuedPassword = "issued-pw-9xQ!"
+const testIssuedPassword = "issued-pw-9xQ!" //nolint:gosec // dummy credential for dump tests
 
 // captureSlog swaps the default logger for a capturing handler. No test in
 // this package runs parallel, so the process-global swap is safe.
@@ -347,7 +347,7 @@ func TestDumpNoCredentialWarnsAndFallsBack(t *testing.T) {
 	// No issued credential, but a flat (legacy) password: the dump still
 	// runs via env, with a warning that nothing was issued.
 	n, err := DumpPostgres(context.Background(), &out, "job-legacy", "appdb",
-		DumpOptions{User: "vaultix", Password: "w4rn-flat-pw"}, nil)
+		DumpOptions{User: "vaultix", Password: "w4rn-flat-pw"}, nil) //nolint:gosec // dummy password; the test asserts it never leaks
 	require.NoError(t, err, "fallback must keep working against old managers")
 	assert.Equal(t, int64(len("PGDUMP-BYTES")), n)
 	assert.Contains(t, logs.String(), "no db_credential issued")

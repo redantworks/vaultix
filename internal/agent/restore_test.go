@@ -62,7 +62,7 @@ func TestExtractTarRoundTrip(t *testing.T) {
 func TestExtractTarRefusesOverwrite(t *testing.T) {
 	raw := makeTarZst(t, map[string]string{"a.txt": "new"})
 	out := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(out, "a.txt"), []byte("old"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(out, "a.txt"), []byte("old"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	err := ExtractTar(decodeZst(t, raw), out, false, 1<<20)
 	require.ErrorContains(t, err, "refusing to overwrite")
 	got, err := os.ReadFile(filepath.Join(out, "a.txt"))
@@ -284,7 +284,7 @@ func TestRestoreExecuteRefusesOverwriteWithoutAllow(t *testing.T) {
 	}
 	r := &Restorer{Manager: stub, WorkDir: t.TempDir()}
 	dest := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dest, "a.txt"), []byte("precious"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dest, "a.txt"), []byte("precious"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	state, err := r.Execute(context.Background(), RestoreJob{
 		ID: "r-refuse", Kind: "filesystem",
 		Destination:     RestoreDestination{Mode: "path", Path: dest},

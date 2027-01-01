@@ -231,9 +231,7 @@ func toJobManifest(dto *reportManifestDTO) *JobManifest {
 		m.KeyRef = dto.Encryption.KeyRef
 	}
 	for _, o := range dto.Objects {
-		m.Objects = append(m.Objects, ManifestObject{
-			Key: o.Key, SizeBytes: o.SizeBytes, SHA256: o.SHA256,
-		})
+		m.Objects = append(m.Objects, ManifestObject(o))
 	}
 	return m
 }

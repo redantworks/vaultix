@@ -24,7 +24,7 @@ import (
 // Environment overrides for seed-admin (flags win when both are set).
 const (
 	seedAdminUserEnv     = "VAULTIX_ADMIN_USER"
-	seedAdminPasswordEnv = "VAULTIX_ADMIN_PASSWORD"
+	seedAdminPasswordEnv = "VAULTIX_ADMIN_PASSWORD" //nolint:gosec // environment variable name, not a credential
 	seedAdminEmailEnv    = "VAULTIX_ADMIN_EMAIL"
 )
 

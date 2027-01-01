@@ -246,7 +246,7 @@ func TestLivePostgres(t *testing.T) {
 	).Scan(&userID); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
-	defer pool.Exec(ctx, `DELETE FROM users WHERE id = $1::uuid`, userID)
+	defer func() { _, _ = pool.Exec(ctx, `DELETE FROM users WHERE id = $1::uuid`, userID) }()
 
 	s := New(pool)
 	now := time.Now().UTC()

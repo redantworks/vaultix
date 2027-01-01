@@ -14,7 +14,7 @@ import (
 // file so scripts and CI can inject short-lived keys without touching disk.
 const (
 	envManagerURL = "VAULTIX_MANAGER_URL"
-	envAPIKey     = "VAULTIX_API_KEY"
+	envAPIKey     = "VAULTIX_API_KEY" //nolint:gosec // environment variable name, not a credential
 )
 
 // fileConfig is the ~/.config/vaultix/cli.yaml shape: the Manager base URL

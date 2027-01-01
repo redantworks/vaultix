@@ -384,8 +384,7 @@ func TestAdmitMatrix(t *testing.T) {
 
 func TestTriggerManual(t *testing.T) {
 	now := time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC)
-	s, _, _ := testEnv(now)
-	s = NewService(newFakeSchedules(), &fakePolicies{items: map[string]*domain.BackupPolicy{
+	s := NewService(newFakeSchedules(), &fakePolicies{items: map[string]*domain.BackupPolicy{
 		"pol_1": {ID: "pol_1", Name: "daily", AgentIDs: []string{"ag_1", "ag_2"}, Enabled: true, CurrentVersion: 3},
 	}}, WithClock(&fixedClock{now: now}), WithLimits(5, 50))
 	ctx := context.Background()

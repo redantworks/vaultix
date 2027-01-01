@@ -97,6 +97,7 @@ func (u *Updater) apply(ctx context.Context, dir *UpdateDirective) error {
 	}
 	staged := exe + ".new"
 	backup := exe + ".prev"
+	//nolint:gosec // staged binary must be executable for the smoke run and self-exec below.
 	if err := os.WriteFile(staged, pkg.Bytes, 0o755); err != nil {
 		return fmt.Errorf("agent: update: stage binary: %w", err)
 	}

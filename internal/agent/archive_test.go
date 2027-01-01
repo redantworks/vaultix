@@ -13,9 +13,9 @@ import (
 
 func TestTarZstdRoundTrip(t *testing.T) {
 	srcDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(srcDir, "a.txt"), []byte("hello vaultix"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(srcDir, "a.txt"), []byte("hello vaultix"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	require.NoError(t, os.MkdirAll(filepath.Join(srcDir, "sub"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(srcDir, "sub", "b.bin"), bytes.Repeat([]byte{0xAB}, 4096), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(srcDir, "sub", "b.bin"), bytes.Repeat([]byte{0xAB}, 4096), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	var archive bytes.Buffer
 	err := TarZstd(&archive, 3, func(tw *tar.Writer) error {

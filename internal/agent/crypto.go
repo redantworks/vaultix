@@ -91,7 +91,7 @@ func EncryptStream(w io.Writer, r io.Reader, keyB64, keyRef string) (plainBytes,
 		return 0, written, fmt.Errorf("agent: write envelope magic: %w", err)
 	}
 	var lenBuf [4]byte
-	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(hdr)))
+	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(hdr))) //nolint:gosec // JSON header is small; far below 4GB
 	if err := write(lenBuf[:]); err != nil {
 		return 0, written, fmt.Errorf("agent: write envelope header length: %w", err)
 	}
@@ -107,7 +107,7 @@ func EncryptStream(w io.Writer, r io.Reader, keyB64, keyRef string) (plainBytes,
 		if n > 0 {
 			nonce := makeNonce(prefix, counter)
 			ct := gcm.Seal(nil, nonce, buf[:n], nil)
-			binary.BigEndian.PutUint32(lenBuf[:], uint32(len(ct)))
+			binary.BigEndian.PutUint32(lenBuf[:], uint32(len(ct))) //nolint:gosec // chunk holds at most 1MiB plus the GCM tag
 			if err := write(lenBuf[:]); err != nil {
 				return plain, written, fmt.Errorf("agent: write chunk length: %w", err)
 			}
@@ -189,7 +189,7 @@ func DecryptStream(w io.Writer, r io.Reader, keyB64 string) (plainBytes int64, e
 			return plain, fmt.Errorf("agent: read chunk length: %w", err)
 		}
 		clen := binary.BigEndian.Uint32(lenBuf[:])
-		if clen == 0 || clen > uint32(maxChunkLen+gcm.Overhead()) {
+		if clen == 0 || clen > uint32(maxChunkLen+gcm.Overhead()) { //nolint:gosec // 8MiB-scale constant plus tag size
 			return plain, fmt.Errorf("agent: bad chunk %d length %d", counter, clen)
 		}
 		ct := make([]byte, clen)
@@ -251,7 +251,7 @@ func NewEncryptWriter(dst io.Writer, keyB64, keyRef string) (*EncryptWriter, err
 	}
 	ew := &EncryptWriter{dst: dst, gcm: gcm, prefix: prefix, buf: make([]byte, 0, EncryptChunkSize)}
 	var lenBuf [4]byte
-	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(hdr)))
+	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(hdr))) //nolint:gosec // JSON header is small; far below 4GB
 	for _, p := range [][]byte{[]byte(EncryptMagic), lenBuf[:], hdr} {
 		if _, err := dst.Write(p); err != nil {
 			return nil, fmt.Errorf("agent: write envelope header: %w", err)
@@ -307,7 +307,7 @@ func (w *EncryptWriter) emit(plain []byte) error {
 	ct := w.gcm.Seal(nil, makeNonce(w.prefix, w.counter), plain, nil)
 	w.counter++
 	var lenBuf [4]byte
-	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(ct)))
+	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(ct))) //nolint:gosec // chunk holds at most 1MiB plus the GCM tag
 	for _, p := range [][]byte{lenBuf[:], ct} {
 		if _, err := w.dst.Write(p); err != nil {
 			return fmt.Errorf("agent: write envelope chunk: %w", err)

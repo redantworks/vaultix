@@ -65,7 +65,7 @@ const (
 
 	deleteSession = `DELETE FROM sessions WHERE id = $1::uuid`
 
-	deleteByTokenHash = `DELETE FROM sessions WHERE token_hash = $1`
+	deleteByTokenHash = `DELETE FROM sessions WHERE token_hash = $1` //nolint:gosec // SQL statement, not a credential
 
 	deleteUserSessionsExcept = `DELETE FROM sessions
 		WHERE user_id = $1::uuid AND ($2 = '' OR id::text <> $2)`

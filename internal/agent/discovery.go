@@ -80,7 +80,9 @@ func NewDiscoverer(enabled bool, lister DockerLister, timeout time.Duration) *Di
 // NewMobyClient dials nothing yet; it only constructs the Engine client for
 // host (empty host means DOCKER_HOST / default socket) with API negotiation.
 func NewMobyClient(host string) (*client.Client, error) {
-	opts := []client.Opt{client.WithAPIVersionNegotiation(), client.WithAPIVersionFromEnv()}
+	// API-version negotiation is default-on upstream; only honor the
+	// DOCKER_API_VERSION override explicitly.
+	opts := []client.Opt{client.WithAPIVersionFromEnv()}
 	if host != "" {
 		opts = append(opts, client.WithHost(host))
 	} else {

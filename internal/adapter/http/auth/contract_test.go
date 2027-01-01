@@ -61,7 +61,7 @@ func TestStdlibMuxInterop(t *testing.T) {
 	fa.provider = &domain.OIDCProvider{ID: "p1", Name: "N"}
 
 	req := httptest.NewRequest("GET", "/api/auth/users/u42", nil)
-	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"})
+	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"}) //nolint:gosec // test request cookie
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -69,7 +69,7 @@ func TestStdlibMuxInterop(t *testing.T) {
 	}
 
 	req = httptest.NewRequest("DELETE", "/api/auth/users/u42/roles/operator", nil)
-	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"})
+	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"}) //nolint:gosec // test request cookie
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusNoContent {
@@ -77,7 +77,7 @@ func TestStdlibMuxInterop(t *testing.T) {
 	}
 
 	req = httptest.NewRequest("GET", "/api/auth/providers/p1", nil)
-	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"})
+	req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: "tok"}) //nolint:gosec // test request cookie
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {

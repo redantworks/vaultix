@@ -57,7 +57,7 @@ func TestRunOneJobSuccessEndToEnd(t *testing.T) {
 
 	src := t.TempDir()
 	content := []byte("backup-me")
-	require.NoError(t, os.WriteFile(filepath.Join(src, "f.txt"), content, 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "f.txt"), content, 0o644)) //nolint:gosec // dummy fixture under TempDir
 	r.runOneJob(context.Background(), PolledJob{
 		ID: "job-e2e", PolicyID: "p", PolicyVersion: 1, Kind: "filesystem",
 		Targets: []Target{{Type: "host_filesystem", Selector: src}},

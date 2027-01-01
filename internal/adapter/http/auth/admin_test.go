@@ -120,7 +120,7 @@ func TestProviderHandlers(t *testing.T) {
 	r, fa, _, _ := testSetup()
 	fa.info = adminInfo()
 	fa.providers = []domain.OIDCProvider{
-		{ID: "p1", Name: "Okta", Issuer: "https://okta.example", ClientID: "c", Enabled: true, ClientSecretRef: "enc:v1:p1"},
+		{ID: "p1", Name: "Okta", Issuer: "https://okta.example", ClientID: "c", Enabled: true, ClientSecretRef: "enc:v1:p1"}, //nolint:gosec // fake provider fixture
 	}
 	fa.provider = &fa.providers[0]
 	fa.testRep = &authsvc.ProviderTestReport{OK: true, Issuer: "https://okta.example", KeyCount: 2, HasUserInfo: true}

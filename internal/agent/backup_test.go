@@ -31,7 +31,7 @@ func listTarZstd(t *testing.T, raw []byte) map[string]tar.Header {
 		}
 		require.NoError(t, err)
 		out[hdr.Name] = *hdr
-		_, err = io.Copy(io.Discard, tr)
+		_, err = io.Copy(io.Discard, tr) //nolint:gosec // test drains its own freshly-written artifact
 		require.NoError(t, err)
 	}
 }
@@ -39,8 +39,8 @@ func listTarZstd(t *testing.T, raw []byte) map[string]tar.Header {
 func writeTestTree(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o640))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "skip.log"), []byte("skip"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o640)) //nolint:gosec // tree mixes modes deliberately; TempDir fixture
+	require.NoError(t, os.WriteFile(filepath.Join(root, "skip.log"), []byte("skip"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "sub"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "sub", "data.bin"), []byte("data"), 0o600))
 	require.NoError(t, os.Symlink("keep.txt", filepath.Join(root, "link.txt")))
@@ -77,12 +77,12 @@ func TestFilesystemExcludeWins(t *testing.T) {
 
 func TestFilesystemExcludeRelativeStats(t *testing.T) {
 	root := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "stats", "sub"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "stats", "a.txt"), []byte("a"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "stats", "sub", "b.txt"), []byte("b"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "stats", "a.txt"), []byte("a"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "stats", "sub", "b.txt"), []byte("b"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "data"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "f.txt"), []byte("f"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "f.txt"), []byte("f"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	var buf bytes.Buffer
 	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"stats/*"}}, 1)
@@ -107,7 +107,7 @@ func TestFilesystemExcludeAnchoredToRoot(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer
@@ -134,7 +134,7 @@ func TestFilesystemExcludeDoublestarAnchored(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer
@@ -156,7 +156,7 @@ func TestFilesystemExcludeLiteralFileKeepsSiblings(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer
@@ -180,7 +180,7 @@ func TestFilesystemExcludeDoublestarFileKeepsTree(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer
@@ -207,7 +207,7 @@ func TestFilesystemIncludeWildcardMidPattern(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer
@@ -232,7 +232,7 @@ func TestFilesystemIncludeWildcardDirPrefix(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer
@@ -255,7 +255,7 @@ func TestFilesystemIncludeDirCoversContents(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer
@@ -275,7 +275,7 @@ func TestFilesystemSlashPatternsNormalized(t *testing.T) {
 			for _, f := range []string{"keep.txt", "stats/a.txt"} {
 				p := filepath.Join(root, f)
 				require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-				require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+				require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 			}
 
 			// Production path: the executor parses poll-wire options, which
@@ -295,10 +295,10 @@ func TestFilesystemSlashPatternsNormalized(t *testing.T) {
 
 func TestFilesystemExcludeBaseNameAtAnyDepth(t *testing.T) {
 	root := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(root, "cache.bin"), []byte("c0"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "cache.bin"), []byte("c0"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "sub"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "sub", "cache.bin"), []byte("c1"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "sub", "cache.bin"), []byte("c1"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.txt"), []byte("keep"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	var buf bytes.Buffer
 	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"cache.bin"}}, 1)
@@ -314,9 +314,9 @@ func TestFilesystemNestedIncludeDescends(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "nested"), 0o755))
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "other"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "nested", "a.db"), []byte("a"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "other", "b.db"), []byte("b"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "top.txt"), []byte("top"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "nested", "a.db"), []byte("a"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "other", "b.db"), []byte("b"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "top.txt"), []byte("top"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	var buf bytes.Buffer
 	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Include: []string{"data/nested/*"}}, 1)
@@ -331,9 +331,9 @@ func TestFilesystemNestedIncludeDescends(t *testing.T) {
 func TestFilesystemExcludePrecedenceOverRelativeInclude(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "docs"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "keep.txt"), []byte("k"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "draft.txt"), []byte("d"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "other.log"), []byte("o"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "keep.txt"), []byte("k"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "draft.txt"), []byte("d"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "other.log"), []byte("o"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	var buf bytes.Buffer
 	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{
@@ -351,10 +351,10 @@ func TestFilesystemExcludePrecedenceOverRelativeInclude(t *testing.T) {
 func TestFilesystemDoublestarRecursiveExclude(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "sub", "deep"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "b.txt"), []byte("b"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "other.txt"), []byte("o"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "b.txt"), []byte("b"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "other.txt"), []byte("o"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	var buf bytes.Buffer
 	_, err := BackupFilesystem(context.Background(), &buf, root, FilesystemOptions{Exclude: []string{"data/**"}}, 1)
@@ -370,9 +370,9 @@ func TestFilesystemDoublestarRecursiveExclude(t *testing.T) {
 func TestFilesystemDoublestarSpansMidTree(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "sub", "deep"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "keep.log"), []byte("k"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "keep.log"), []byte("k"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	// ** crosses directories without pruning the top: only the deep .txt goes.
 	var buf bytes.Buffer
@@ -388,9 +388,9 @@ func TestFilesystemDoublestarSpansMidTree(t *testing.T) {
 func TestFilesystemDoublestarIncludeDescends(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "data", "sub", "deep"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "other.txt"), []byte("o"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "a.txt"), []byte("a"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "data", "sub", "deep", "c.txt"), []byte("c"), 0o644)) //nolint:gosec // dummy fixture under TempDir
+	require.NoError(t, os.WriteFile(filepath.Join(root, "other.txt"), []byte("o"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	base := filepath.Base(root)
 
 	var scoped bytes.Buffer
@@ -413,7 +413,7 @@ func TestFilesystemDoublestarIncludeDescends(t *testing.T) {
 func TestFilesystemSingleFileMatchesBaseName(t *testing.T) {
 	root := t.TempDir()
 	p := filepath.Join(root, "report.txt")
-	require.NoError(t, os.WriteFile(p, []byte("r"), 0o644))
+	require.NoError(t, os.WriteFile(p, []byte("r"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 
 	var excluded bytes.Buffer
 	_, err := BackupFilesystem(context.Background(), &excluded, p, FilesystemOptions{Exclude: []string{"report.txt"}}, 1)
@@ -428,9 +428,9 @@ func TestFilesystemSingleFileMatchesBaseName(t *testing.T) {
 
 func TestDockerVolumeExcludeRelativeStats(t *testing.T) {
 	data := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(data, "keep.txt"), []byte("k"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(data, "keep.txt"), []byte("k"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	require.NoError(t, os.MkdirAll(filepath.Join(data, "stats"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(data, "stats", "a.txt"), []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(data, "stats", "a.txt"), []byte("a"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	resolver := stubVolumeResolver{vol: DiscoveredVolume{
 		Name: "vol", Driver: "local", Mountpoint: data,
 	}}
@@ -472,7 +472,7 @@ func TestFilesystemSymlinkPolicies(t *testing.T) {
 func TestFilesystemPreservesMetadata(t *testing.T) {
 	root := t.TempDir()
 	p := filepath.Join(root, "f.txt")
-	require.NoError(t, os.WriteFile(p, []byte("x"), 0o640))
+	require.NoError(t, os.WriteFile(p, []byte("x"), 0o640)) //nolint:gosec // mode 0640 is asserted by the metadata test below
 	mtime := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
 	require.NoError(t, os.Chtimes(p, mtime, mtime))
 
@@ -515,7 +515,7 @@ func TestParseFilesystemOptionsRejectsBadSymlink(t *testing.T) {
 func TestDockerVolumeBackup(t *testing.T) {
 	// No daemon here: fake resolver points the volume at a temp dir.
 	data := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(data, "pg.bin"), []byte("voldata"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(data, "pg.bin"), []byte("voldata"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	resolver := stubVolumeResolver{vol: DiscoveredVolume{
 		Name: "pgdata", Driver: "local", Mountpoint: data, Labels: map[string]string{"app": "db"},
 	}}
@@ -641,7 +641,7 @@ func TestFilesystemExcludeStarDoesNotCrossDirectories(t *testing.T) {
 	} {
 		p := filepath.Join(root, f)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte("x"), 0o644)) //nolint:gosec // dummy fixture under TempDir
 	}
 
 	var buf bytes.Buffer

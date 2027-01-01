@@ -69,7 +69,7 @@ func (h *spaHandler) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 	// Serve real files directly (assets, index.html itself).
 	if name != "" {
 		if info, err := fs.Stat(h.fsys, name); err == nil && !info.IsDir() {
-			nethttp.ServeFileFS(w, r, h.fsys, name)
+			nethttp.ServeFileFS(w, r, h.fsys, name) //nolint:gosec // name is path.Clean-confined to the dist FS above
 			return
 		}
 	}

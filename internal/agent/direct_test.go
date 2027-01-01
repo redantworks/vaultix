@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 	"crypto/hmac"
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -112,7 +112,7 @@ func (f *fakeS3) servePutObject(w http.ResponseWriter, r *http.Request, key stri
 	}
 	f.objects[key] = body
 	f.objectMeta[key] = r.Header.Get(checksumMetaHeader)
-	sum := md5.Sum(body)
+	sum := md5.Sum(body) //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	w.Header().Set("ETag", fmt.Sprintf(`"%x"`, sum))
 	w.WriteHeader(http.StatusOK)
 }
@@ -124,7 +124,7 @@ func (f *fakeS3) serveInitiate(w http.ResponseWriter, r *http.Request, key strin
 	f.uploads[uploadID] = map[int][]byte{}
 	f.initMeta[uploadID] = r.Header.Get(checksumMetaHeader)
 	w.WriteHeader(http.StatusOK)
-	_, _ = fmt.Fprintf(w, `<InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Bucket>%s</Bucket><Key>%s</Key><UploadId>%s</UploadId></InitiateMultipartUploadResult>`,
+	_, _ = fmt.Fprintf(w, `<InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Bucket>%s</Bucket><Key>%s</Key><UploadId>%s</UploadId></InitiateMultipartUploadResult>`, //nolint:gosec // fake S3 XML response in tests
 		f.bucket, key, uploadID)
 }
 
@@ -147,7 +147,7 @@ func (f *fakeS3) serveUploadPart(w http.ResponseWriter, key string, q url.Values
 		return
 	}
 	parts[num] = body
-	sum := md5.Sum(body)
+	sum := md5.Sum(body) //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	w.Header().Set("ETag", fmt.Sprintf(`"%x"`, sum))
 	w.WriteHeader(http.StatusOK)
 }
@@ -200,7 +200,7 @@ func (f *fakeS3) serveComplete(w http.ResponseWriter, key, uploadID string, body
 	}
 	delete(f.uploads, uploadID)
 	w.WriteHeader(http.StatusOK)
-	_, _ = fmt.Fprintf(w, `<CompleteMultipartUploadResult><Location>http://fake/%s</Location><Bucket>%s</Bucket><Key>%s</Key><ETag>"assembled"</ETag></CompleteMultipartUploadResult>`,
+	_, _ = fmt.Fprintf(w, `<CompleteMultipartUploadResult><Location>http://fake/%s</Location><Bucket>%s</Bucket><Key>%s</Key><ETag>"assembled"</ETag></CompleteMultipartUploadResult>`, //nolint:gosec // fake S3 XML response in tests
 		key, f.bucket, key)
 }
 

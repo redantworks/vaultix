@@ -22,7 +22,7 @@ func (f *fakeRepo) Append(_ context.Context, e *domain.AuditLog) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	cp := *e
-	cp.ID = string(rune('a' + len(f.entries)))
+	cp.ID = string(rune('a' + len(f.entries))) //nolint:gosec // test fake: a handful of entries
 	f.entries = append(f.entries, cp)
 	*e = cp
 	return nil

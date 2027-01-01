@@ -294,7 +294,7 @@ func TestCatalog_DetailIncludesManifest(t *testing.T) {
 
 func postJSON(t *testing.T, url, body string) *http.Response {
 	t.Helper()
-	resp, err := http.Post(url, "application/json", strings.NewReader(body))
+	resp, err := http.Post(url, "application/json", strings.NewReader(body)) //nolint:gosec // test helper posts to the local httptest server
 	require.NoError(t, err)
 	return resp
 }

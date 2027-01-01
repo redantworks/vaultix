@@ -71,7 +71,6 @@ type fakeAuth struct {
 	provErr     error
 	testRep     *authsvc.ProviderTestReport
 	idents      []domain.UserExternalIdentity
-	ident       *domain.UserExternalIdentity
 	identErr    error
 	localLogin  bool
 }
@@ -195,7 +194,7 @@ func testSetup() (*fakeRouter, *fakeAuth, *fakeUsers, *[]authsvc.AuditEvent) {
 		roles: []domain.Role{{ID: "r1", Name: domain.RoleAdministrator}},
 	}
 	var events []authsvc.AuditEvent
-	Mount(r, Deps{
+	Mount(r, Deps{ //nolint:gosec // example URLs for the test router
 		Auth: fa, Users: fu, Audit: testAuditor{&events},
 		OIDCRedirectURL: "https://app/api/auth/oidc/callback",
 	})
@@ -220,7 +219,7 @@ func doRequest(h http.HandlerFunc, method, target, body, cookie string) *httptes
 	req := httptest.NewRequest(method, target, reader)
 	req.RemoteAddr = "10.0.0.1:1234"
 	if cookie != "" {
-		req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: cookie})
+		req.AddCookie(&http.Cookie{Name: "vaultix_session", Value: cookie}) //nolint:gosec // test request cookie
 	}
 	rec := httptest.NewRecorder()
 	h(rec, req)
@@ -307,7 +306,7 @@ func TestLoginLogoutMe(t *testing.T) {
 
 func TestLoginValidation(t *testing.T) {
 	r, _, _, _ := testSetup()
-	for name, body := range map[string]string{
+	for name, body := range map[string]string{ //nolint:gosec // login-validation fixtures
 		"empty":        `{}`,
 		"missing pass": `{"identifier":"a"}`,
 		"bad json":     `{oops`,
@@ -498,7 +497,7 @@ func TestProvidersPublicFiltersDisabled(t *testing.T) {
 func TestProviderResponsesNeverCarrySecrets(t *testing.T) {
 	r, fa, _, _ := testSetup()
 	fa.info = adminInfo()
-	fa.provider = &domain.OIDCProvider{ID: "p1", Name: "Okta", Issuer: "https://okta.example", ClientID: "cid", ClientSecretRef: "enc:v1:p1"}
+	fa.provider = &domain.OIDCProvider{ID: "p1", Name: "Okta", Issuer: "https://okta.example", ClientID: "cid", ClientSecretRef: "enc:v1:p1"} //nolint:gosec // fake provider fixture
 	rec := doRequest(r.call("GET", "/api/auth/providers/{id}"), "GET", "/api/auth/providers/p1", "", "tok")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("code = %d", rec.Code)

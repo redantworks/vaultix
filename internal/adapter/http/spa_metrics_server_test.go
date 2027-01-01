@@ -55,7 +55,7 @@ func TestSPAMissingDistExplainsBuild(t *testing.T) {
 
 func TestSPADiskDir(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("<html>disk</html>"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("<html>disk</html>"), 0o644)) //nolint:gosec // static SPA fixture under TempDir
 	h := newSPAHandler(SPAConfig{Dir: dir}, discardLogger())
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(nethttp.MethodGet, "/agents", nil))

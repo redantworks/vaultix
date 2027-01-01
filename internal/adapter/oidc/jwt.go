@@ -346,11 +346,20 @@ func (k *jwk) ecPublicKey() (*ecdsa.PublicKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ecdsa.PublicKey{
-		Curve: curve,
-		X:     new(big.Int).SetBytes(xBytes),
-		Y:     new(big.Int).SetBytes(yBytes),
-	}, nil
+	// RFC 7518 section 6.2.1.2 requires X/Y to be exactly curve-size
+	// bytes; accept short values leniently by left-padding, reject
+	// over-long values (e.g. with leading zeros), then parse as an
+	// uncompressed point (which also rejects off-curve keys that could
+	// never verify a signature).
+	size := (curve.Params().BitSize + 7) / 8
+	if len(xBytes) == 0 || len(yBytes) == 0 || len(xBytes) > size || len(yBytes) > size {
+		return nil, errors.New("jwk ec coordinates out of range")
+	}
+	raw := make([]byte, 1+2*size)
+	raw[0] = 4 // uncompressed point
+	copy(raw[1+size-len(xBytes):], xBytes)
+	copy(raw[1+2*size-len(yBytes):], yBytes)
+	return ecdsa.ParseUncompressedPublicKey(curve, raw)
 }
 
 // verifySignature checks the JWS over signingInput for the supported algs.

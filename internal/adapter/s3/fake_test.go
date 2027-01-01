@@ -1,7 +1,7 @@
 package s3
 
 import (
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -253,7 +253,7 @@ func (f *fakeS3) initiate(w http.ResponseWriter, r *http.Request, bucket, key st
 	f.mu.Unlock()
 	w.Header().Set("Content-Type", "application/xml")
 	w.WriteHeader(http.StatusOK)
-	_, _ = fmt.Fprintf(w, `<InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Bucket>%s</Bucket><Key>%s</Key><UploadId>%s</UploadId></InitiateMultipartUploadResult>`, bucket, key, id)
+	_, _ = fmt.Fprintf(w, `<InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Bucket>%s</Bucket><Key>%s</Key><UploadId>%s</UploadId></InitiateMultipartUploadResult>`, bucket, key, id) //nolint:gosec // fake S3 XML response in tests
 }
 
 func (f *fakeS3) complete(w http.ResponseWriter, r *http.Request, id string) {
@@ -294,7 +294,7 @@ func (f *fakeS3) complete(w http.ResponseWriter, r *http.Request, id string) {
 			return
 		}
 		assembled = append(assembled, data...)
-		sum := md5.Sum(data)
+		sum := md5.Sum(data) //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 		partMD5s = append(partMD5s, sum[:])
 	}
 	etag := multipartETag(partMD5s)
@@ -312,7 +312,7 @@ func (f *fakeS3) complete(w http.ResponseWriter, r *http.Request, id string) {
 // multipartETag renders the S3 multipart ETag form: hex(md5(concat(md5 of
 // each part))) + "-N". Deliberately never a content hash.
 func multipartETag(partMD5s [][]byte) string {
-	h := md5.New()
+	h := md5.New() //nolint:gosec // S3 multipart ETag form is MD5-based; test fake only
 	for _, sum := range partMD5s {
 		_, _ = h.Write(sum)
 	}
@@ -351,7 +351,7 @@ func (f *fakeS3) putPart(w http.ResponseWriter, r *http.Request, uploadID, partN
 		http.Error(w, "no such upload", http.StatusNotFound)
 		return
 	}
-	sum := md5.Sum(body)
+	sum := md5.Sum(body) //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
 	w.WriteHeader(http.StatusOK)
 }
@@ -359,7 +359,7 @@ func (f *fakeS3) putPart(w http.ResponseWriter, r *http.Request, uploadID, partN
 // putObjectHTTP stores a plain single-PUT object with its user metadata.
 func (f *fakeS3) putObjectHTTP(w http.ResponseWriter, r *http.Request, bucket, key string) {
 	body, _ := io.ReadAll(io.LimitReader(r.Body, 256<<20))
-	sum := md5.Sum(body)
+	sum := md5.Sum(body) //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	f.mu.Lock()
 	f.objects[bucket+"/"+key] = &fakeObject{
 		body:         body,
@@ -441,7 +441,7 @@ func (f *fakeS3) copyObject(w http.ResponseWriter, r *http.Request, bucket, key,
 	if strings.EqualFold(strings.TrimSpace(r.Header.Get("x-amz-metadata-directive")), "REPLACE") {
 		meta = strings.TrimSpace(r.Header.Get("x-amz-meta-checksum"))
 	}
-	sum := md5.Sum(body)
+	sum := md5.Sum(body) //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	f.objects[bucket+"/"+key] = &fakeObject{body: body, etag: hex.EncodeToString(sum[:]), metaChecksum: meta}
 	f.mu.Unlock()
 	w.Header().Set("Content-Type", "application/xml")
@@ -484,7 +484,7 @@ func (f *fakeS3) uploadPartCopy(w http.ResponseWriter, r *http.Request, uploadID
 	}
 	u.partsData[n] = data
 	f.mu.Unlock()
-	sum := md5.Sum(data)
+	sum := md5.Sum(data) //nolint:gosec // S3 ETags are MD5 by protocol; test fake only
 	w.Header().Set("Content-Type", "application/xml")
 	w.WriteHeader(http.StatusOK)
 	_, _ = fmt.Fprintf(w, `<CopyPartResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><ETag>"%s"</ETag></CopyPartResult>`, hex.EncodeToString(sum[:]))
