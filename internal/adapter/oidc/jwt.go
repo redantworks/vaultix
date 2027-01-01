@@ -346,9 +346,11 @@ func (k *jwk) ecPublicKey() (*ecdsa.PublicKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	// JWK coordinates are shortest-form big-endian; pad to the curve
-	// size into an uncompressed point for parsing (which also rejects
-	// off-curve keys that could never verify a signature).
+	// RFC 7518 section 6.2.1.2 requires X/Y to be exactly curve-size
+	// bytes; accept short values leniently by left-padding, reject
+	// over-long values (e.g. with leading zeros), then parse as an
+	// uncompressed point (which also rejects off-curve keys that could
+	// never verify a signature).
 	size := (curve.Params().BitSize + 7) / 8
 	if len(xBytes) == 0 || len(yBytes) == 0 || len(xBytes) > size || len(yBytes) > size {
 		return nil, errors.New("jwk ec coordinates out of range")
